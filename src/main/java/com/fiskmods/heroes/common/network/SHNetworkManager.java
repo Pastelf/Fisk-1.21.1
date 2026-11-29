@@ -26,6 +26,7 @@ public final class SHNetworkManager {
         registrar.playToClient(MessageData.Broadcast.TYPE, MessageData.Broadcast.STREAM_CODEC, MessageData.Broadcast::handle);
         registrar.playBidirectional(MessageData.Sync.TYPE, MessageData.Sync.STREAM_CODEC, MessageData.Sync::handle);
         registrar.playToClient(MessageBroadcastState.TYPE, MessageBroadcastState.STREAM_CODEC, MessageBroadcastState::handle);
+        registrar.playToClient(MessageUpdateWornSuit.TYPE, MessageUpdateWornSuit.STREAM_CODEC, MessageUpdateWornSuit::handle);
     }
 
     public static void sendToServer(CustomPacketPayload payload) {

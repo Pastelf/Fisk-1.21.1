@@ -1,5 +1,6 @@
 package com.fiskmods.heroes.common;
 
+import com.fiskmods.heroes.common.hero.ItemHeroArmor;
 import com.fiskmods.heroes.FiskHeroes;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
@@ -18,7 +19,12 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class SHCreativeTabs {
     public static final DeferredRegister<CreativeModeTab> REGISTER = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, FiskHeroes.MODID);
 
-    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> SUITS = tab("suits", "itemGroup.fiskheroes", () -> new ItemStack(Items.WRITABLE_BOOK));
+    /** Trajes de todos os heróis carregados, agrupados por herói (ver ItemHeroArmor.fillCreativeTab). */
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> SUITS = REGISTER.register("suits", () -> CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.fiskheroes"))
+            .icon(() -> new ItemStack(Items.WRITABLE_BOOK))
+            .displayItems((params, output) -> ItemHeroArmor.fillCreativeTab(output::accept))
+            .build());
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> ITEMS = tab("items", "itemGroup.fiskheroes.items", () -> new ItemStack(Items.EMERALD));
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> BLOCKS = tab("blocks", "itemGroup.fiskheroes.blocks", () -> new ItemStack(Items.EMERALD_BLOCK));
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> EQUIPMENT = tab("equipment", "itemGroup.fiskheroes.equipment", () -> new ItemStack(Items.SHIELD));

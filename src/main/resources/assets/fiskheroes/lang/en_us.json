@@ -1315,5 +1315,9 @@
   "tooltip.tachyonCharge": "Charge: %s/%s",
   "tooltip.trickArrow.noEntity": "No entity",
   "fiskheroes.configuration.qrSpread": "QR Spread",
-  "fiskheroes.configuration.jsOptimisticTypes": "JS Optimistic Types"
+  "fiskheroes.configuration.jsOptimisticTypes": "JS Optimistic Types",
+  "item.fiskheroes.superhero_helmet": "Superhero Helmet",
+  "item.fiskheroes.superhero_chestplate": "Superhero Chestplate",
+  "item.fiskheroes.superhero_leggings": "Superhero Leggings",
+  "item.fiskheroes.superhero_boots": "Superhero Boots"
 }

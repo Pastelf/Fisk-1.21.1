@@ -4,6 +4,7 @@ import com.fiskmods.heroes.FiskHeroes;
 import com.fiskmods.heroes.common.BackupList;
 import com.fiskmods.heroes.common.BackupMap;
 import com.fiskmods.heroes.common.hero.augment.AugmentSet;
+import com.fiskmods.heroes.common.item.ModItems;
 import com.fiskmods.heroes.pack.HeroPack;
 import com.fiskmods.heroes.pack.HeroPackDomainFilter;
 import com.fiskmods.heroes.pack.HeroPackEngine;
@@ -26,6 +27,7 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforgespi.language.IModFileInfo;
 import net.neoforged.neoforgespi.language.ModFileScanData;
 import org.objectweb.asm.Type;
@@ -217,8 +219,8 @@ public class HeroRegistry implements Iterable<Hero>, IRestorableRegistry {
 
    @Override
    public void reset() {
-      for (ItemHeroArmor item : ItemHeroArmor.PIECES) {
-         item.registry.reset();
+      for (DeferredItem<ItemHeroArmor> item : ModItems.heroArmor) {
+         item.get().registry.reset();
       }
 
       this.registryObjects.reset();
@@ -244,8 +246,8 @@ public class HeroRegistry implements Iterable<Hero>, IRestorableRegistry {
          this.remaps.restore();
          this.nextId = this.backupNextId;
 
-         for (ItemHeroArmor item : ItemHeroArmor.PIECES) {
-            item.registry.restore();
+         for (DeferredItem<ItemHeroArmor> item : ModItems.heroArmor) {
+            item.get().registry.restore();
          }
       }
    }

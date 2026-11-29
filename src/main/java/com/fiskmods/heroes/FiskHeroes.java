@@ -53,6 +53,7 @@ public class FiskHeroes {
         isAprilFirst = today.getMonth() == Month.APRIL && today.getDayOfMonth() == 1;
 
         ModBlocks.REGISTER.register(modBus);
+        ModItems.ARMOR_MATERIALS.register(modBus);
         ModItems.REGISTER.register(modBus);
         SHDataComponents.REGISTER.register(modBus);
         SHEntities.REGISTER.register(modBus);

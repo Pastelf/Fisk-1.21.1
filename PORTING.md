@@ -44,7 +44,9 @@ Legenda: [x] feito · [~] em andamento · [ ] a fazer
 - [x] Linguagem de animação `.fsk` (`com.fiskmods.fsk`) portada; teste compila e executa as 74 animações
 - [x] Conteúdo dos heropacks copiado (`data/`, `events/`, `renderers/`, `models/mesh`, `models/animations`, `heropack.json`) e o loader (`pack/`) lendo o jar do mod e a pasta `fiskheroes/` (o reload roda no setup comum; reload listeners, `/reload` e sync com o servidor ficam pra depois)
 - [x] Registro de heróis, `Power`, os 68 modifiers, power properties (camadas 2 a 7 abaixo)
-- [ ] Trajes: NBT vira data components
+- [x] Trajes: NBT vira data components. As 4 peças (`fiskheroes:superhero_helmet`, `_chestplate`, `_leggings`, `_boots`) são `ArmorItem`s de verdade, com o material `fiskheroes:superhero` (defesa vanilla 0, como no original) e os componentes `fiskheroes:hero` (era a tag `HeroType`), `upgrades`, `weapons` (era `Equipment`) e `needs_unlock` (era `NeedsUnlock`). `HeroTracker` completo e `SHPlayerData.updateWornSuit` portado: vestir as peças de um herói define o traje do jogador e manda `MessageUpdateWornSuit`. A aba "Fisk's Superheroes" lista os trajes agrupados por herói. Teste `SuitsTest`: todos os 67 heróis montam um traje que é reconhecido como vestido; conjuntos incompletos, misturados ou de sobrevivência bloqueados não contam; os componentes sobrevivem a gravar e ler.
+   - A tag `Temp` do original (índice numérico, para a aba criativa sobreviver a um reload) não é mais necessária: a aba da 1.21 é montada na hora.
+   - Fica para as próximas fases: modelo e textura do traje no corpo e ícones por herói (Fase 5; por enquanto o ícone e a textura são os da armadura de ferro), redução de dano pelo atributo `DAMAGE_REDUCTION` (Fase 4), tooltip com os poderes, carga de táquions e o desbloqueio no fabricator.
 - [ ] Teclas de poder (`interaction/key`, 29 classes): KeyMappings + payloads
 
 #### Ordem de trabalho da Fase 3 (por camadas de dependência)

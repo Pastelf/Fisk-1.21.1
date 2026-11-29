@@ -1,5 +1,10 @@
 package com.fiskmods.heroes.common.data;
 
+import com.fiskmods.heroes.client.pack.json.sound.SoundTrigger;
+import com.fiskmods.heroes.common.hero.HeroTracker;
+import com.fiskmods.heroes.common.network.MessageUpdateWornSuit;
+import com.fiskmods.heroes.common.network.SHNetworkManager;
+import com.fiskmods.heroes.util.SHHelper;
 import com.fiskmods.heroes.common.data.var.DataContainer;
 import com.fiskmods.heroes.common.data.var.DataSyncer;
 import com.fiskmods.heroes.common.data.var.Vars;
@@ -17,8 +22,7 @@ import org.jetbrains.annotations.UnknownNullability;
  * Dados por jogador (antes um IExtendedEntityProperties "FiskHeroesPlayer").
  * Agora é um Data Attachment ({@link SHAttachments#PLAYER_DATA}) copiado na morte.
  * O NBT guarda o mesmo conteúdo do composto "FiskHeroesPlayer" do original.
- * STUB(port): faltam fabricator, trajes de vaidade, coleção de flechas, PlayerSize e teias rápidas;
- * {@link #updateWornSuit()} volta com o ItemHeroArmor.
+ * STUB(port): faltam fabricator, trajes de vaidade, coleção de flechas, PlayerSize e teias rápidas.
  */
 public class SHPlayerData implements INBTSerializable<CompoundTag> {
    public static final String IDENTIFIER = "FiskHeroesPlayer";
@@ -38,7 +42,19 @@ public class SHPlayerData implements INBTSerializable<CompoundTag> {
    }
 
    public void updateWornSuit() {
-      // STUB(port): lê a armadura (HeroTracker.getHeroIter), toca EQUIP/UNEQUIP e manda MessageUpdateWornSuit
+      // STUB(port): o predicado era this.fabricator::isUnlocked (trajes de sobrevivência ainda não desbloqueados)
+      HeroIteration iter = HeroTracker.getHeroIter(SHHelper.getEquipment(this.player), hero -> true);
+      if (iter != this.wornSuit) {
+         if (this.wornSuit != null) {
+            this.wornSuit.hero.dispatchSoundAtEntity(this.player, SoundTrigger.UNEQUIP);
+         }
+
+         if (iter != null) {
+            iter.hero.dispatchSoundAtEntity(this.player, SoundTrigger.EQUIP);
+         }
+
+         SHNetworkManager.sendToAll(new MessageUpdateWornSuit(this.player, this.wornSuit = iter));
+      }
    }
 
    public void onUpdate() {

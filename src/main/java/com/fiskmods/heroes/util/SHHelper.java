@@ -1,5 +1,8 @@
 package com.fiskmods.heroes.util;
 
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 import com.fiskmods.heroes.client.pack.json.sound.SoundTrigger;
 import com.fiskmods.heroes.common.data.effect.StatEffect;
 import com.fiskmods.heroes.common.data.effect.StatusEffect;
@@ -18,6 +21,19 @@ import net.minecraft.world.entity.LivingEntity;
  * STUB(port): só os métodos que o sistema de DataVars usa; o resto (cerca de 650 linhas) entra aos poucos.
  */
 public class SHHelper {
+   /** Armadura na ordem das peças do traje: capacete, peitoral, calça, botas. */
+   public static ItemStack[] getEquipment(LivingEntity entity) {
+      return new ItemStack[]{
+         entity.getItemBySlot(EquipmentSlot.HEAD), entity.getItemBySlot(EquipmentSlot.CHEST), entity.getItemBySlot(EquipmentSlot.LEGS), entity.getItemBySlot(EquipmentSlot.FEET)
+      };
+   }
+
+   public static ItemStack[] getEquipment(Container inventory, int slotOffset) {
+      return new ItemStack[]{
+         inventory.getItem(slotOffset), inventory.getItem(slotOffset + 1), inventory.getItem(slotOffset + 2), inventory.getItem(slotOffset + 3)
+      };
+   }
+
    public static void incr(DataVar<Float> data, Entity entity, float ticksIncr, float ticksDecr, boolean incr, boolean decr) {
       float f = data.get(entity);
       if (incr && f < 1.0F) {

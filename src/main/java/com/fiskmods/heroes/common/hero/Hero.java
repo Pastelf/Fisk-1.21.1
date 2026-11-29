@@ -142,7 +142,7 @@ public abstract class Hero implements Comparable<Hero>, Predicate<Entity>, SaveH
    }
 
    public ItemHeroArmor getItem(int slot) {
-      return ItemHeroArmor.PIECES[slot]; // STUB(port): ModItems.heroArmor quando os itens de traje forem registrados
+      return ItemHeroArmor.piece(slot);
    }
 
    public final boolean hasPieceOfSet(int slot) {

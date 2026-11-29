@@ -1305,5 +1305,9 @@
   "tooltip.suitDrive.info": "<按住 Shift>",
   "tooltip.suitDrive.stored": "裝甲:",
   "tooltip.tachyonCharge": "電量: %s/%s",
-  "tooltip.trickArrow.noEntity": "No entity"
+  "tooltip.trickArrow.noEntity": "No entity",
+  "item.fiskheroes.superhero_helmet": "Superhero Helmet",
+  "item.fiskheroes.superhero_chestplate": "Superhero Chestplate",
+  "item.fiskheroes.superhero_leggings": "Superhero Leggings",
+  "item.fiskheroes.superhero_boots": "Superhero Boots"
 }
