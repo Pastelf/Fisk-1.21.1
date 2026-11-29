@@ -1,5 +1,10 @@
 package com.fiskmods.heroes.common.proxy;
 
+import net.minecraft.world.entity.LivingEntity;
+import com.fiskmods.heroes.util.Phase;
+import com.fiskmods.heroes.common.hero.HeroIteration;
+import com.fiskmods.heroes.common.event.hero.SuitMovementHandler;
+import com.fiskmods.heroes.common.event.hero.CommonSuitHandler;
 import com.fiskmods.heroes.common.interaction.InteractionHandler;
 import com.fiskmods.heroes.client.animation.AnimationState;
 import com.fiskmods.heroes.client.pack.json.sound.SoundDispatcher;
@@ -23,6 +28,8 @@ import net.minecraft.world.entity.player.Player;
  * STUB(port): só o que o núcleo já usa (jogador do cliente, render tick e adaptadores do SaveHelper).
  */
 public class CommonProxy {
+   private final SuitMovementHandler[] movementHandler = new SuitMovementHandler[2];
+
    /** Ordem do original: regras, DataVars, modifiers, efeitos de status; depois os adaptadores. */
    public void preInit() {
       Rule.init();
@@ -67,6 +74,22 @@ public class CommonProxy {
 
    public float getRenderTick() {
       return 1.0F;
+   }
+
+   public void tickSuitEntity(LivingEntity entity, HeroIteration iter, Phase phase) {
+      CommonSuitHandler.tick(entity, iter, phase);
+      if (phase == Phase.END) {
+         this.getMovementHandler(entity.level().isClientSide).tick(entity);
+      }
+   }
+
+   public SuitMovementHandler getMovementHandler(boolean isRemote) {
+      int i = isRemote ? 1 : 0;
+      if (this.movementHandler[i] == null) {
+         this.movementHandler[i] = new SuitMovementHandler();
+      }
+
+      return this.movementHandler[i];
    }
 
    public CommonProxy.IMovementInput getMovementInput() {

@@ -4,6 +4,7 @@ import com.fiskmods.heroes.FiskHeroes;
 import com.fiskmods.heroes.client.keybinds.SHKeyBinds;
 import com.fiskmods.heroes.common.config.SHConfig;
 import com.fiskmods.heroes.common.event.ClientInputHandler;
+import com.fiskmods.heroes.common.event.ClientRenderHandler;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
@@ -25,6 +26,7 @@ public class FiskHeroesClient {
         modBus.addListener(ModConfigEvent.Loading.class, e -> onConfig(e.getConfig()));
         modBus.addListener(ModConfigEvent.Reloading.class, e -> onConfig(e.getConfig()));
         NeoForge.EVENT_BUS.register(ClientInputHandler.INSTANCE);
+        NeoForge.EVENT_BUS.register(ClientRenderHandler.INSTANCE);
     }
 
     private static void onConfig(ModConfig config) {

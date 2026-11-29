@@ -1,5 +1,6 @@
 package com.fiskmods.heroes.util;
 
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -221,5 +222,19 @@ public class FiskServerUtils {
    public static boolean isWeapon(ItemStack stack) {
       return stack != null && !stack.isEmpty() && stack.getAttributeModifiers().modifiers().stream()
          .anyMatch(t -> t.attribute().is(Attributes.ATTACK_DAMAGE) && t.modifier().amount() > 0.0);
+   }
+
+   /**
+    * Port: o original também aceitava os danos do mod marcados como corpo a corpo e recusava os indiretos pelo
+    * ExtendedDamage (STUB(port): volta com os DamageSources do mod, Fase 4.3). Aqui "indireto" é o vanilla: quem
+    * causou o dano não é quem bateu (flecha, bola de fogo...).
+    */
+   public static boolean isMeleeDamage(DamageSource source) {
+      return source.getEntity() != null
+         && !isMagicDamage(source)
+         && !source.is(DamageTypeTags.IS_EXPLOSION)
+         && !source.is(DamageTypeTags.IS_PROJECTILE)
+         && !source.is(DamageTypeTags.IS_FIRE)
+         && source.getDirectEntity() == source.getEntity();
    }
 }

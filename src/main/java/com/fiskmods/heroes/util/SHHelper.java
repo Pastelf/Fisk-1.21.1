@@ -1,5 +1,6 @@
 package com.fiskmods.heroes.util;
 
+import com.google.common.base.Strings;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
@@ -96,6 +97,33 @@ public class SHHelper {
          }
       } else {
          return false;
+      }
+   }
+
+   public static float getDefaultScale(LivingEntity entity, Hero hero) {
+      if (hero != null) {
+         float defScale = hero.getDefaultScale(entity);
+         if (hero.hasEnabledModifier(entity, Modifier.SHAPE_SHIFTING)) {
+            float f = Vars.SHAPE_SHIFT_TIMER.get(entity);
+            String disguise = Vars.DISGUISE.get(entity);
+            String from = Vars.SHAPE_SHIFTING_FROM.get(entity);
+            String to = Vars.SHAPE_SHIFTING_TO.get(entity);
+            if (Strings.isNullOrEmpty(from) && Strings.isNullOrEmpty(to) && Strings.isNullOrEmpty(disguise)) {
+               return defScale;
+            } else if (!Strings.isNullOrEmpty(from) && !Strings.isNullOrEmpty(to)) {
+               return 1.0F;
+            } else {
+               if (!Strings.isNullOrEmpty(from) && Strings.isNullOrEmpty(to)) {
+                  f = 1.0F - f;
+               }
+
+               return FiskMath.lerp(1.0F, defScale, f);
+            }
+         } else {
+            return defScale;
+         }
+      } else {
+         return 1.0F;
       }
    }
 }

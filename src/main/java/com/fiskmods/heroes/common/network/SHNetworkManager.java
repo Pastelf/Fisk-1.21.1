@@ -3,10 +3,12 @@ package com.fiskmods.heroes.common.network;
 import com.fiskmods.heroes.FiskHeroes;
 import com.fiskmods.heroes.common.interaction.Interaction;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -29,6 +31,8 @@ public final class SHNetworkManager {
         registrar.playToClient(MessageBroadcastState.TYPE, MessageBroadcastState.STREAM_CODEC, MessageBroadcastState::handle);
         registrar.playBidirectional(MessageInteraction.TYPE, MessageInteraction.STREAM_CODEC, MessageInteraction::handle);
         registrar.playBidirectional(MessageKeyFuncPress.TYPE, MessageKeyFuncPress.STREAM_CODEC, MessageKeyFuncPress::handle);
+        registrar.playToClient(MessageOnGround.TYPE, MessageOnGround.STREAM_CODEC, MessageOnGround::handle);
+        registrar.playToClient(MessageSetTemperature.TYPE, MessageSetTemperature.STREAM_CODEC, MessageSetTemperature::handle);
         registrar.playToClient(MessageUpdateWornSuit.TYPE, MessageUpdateWornSuit.STREAM_CODEC, MessageUpdateWornSuit::handle);
     }
 
@@ -36,13 +40,21 @@ public final class SHNetworkManager {
         PacketDistributor.sendToServer(payload);
     }
 
+    /**
+     * Port: o PacketDistributor da NeoForge lança exceção se o outro lado não tiver o canal (um jogador sem a conexão
+     * negociada, como o jogador falso dos GameTests). O SimpleNetworkWrapper do 1.7.10 só ignorava; aqui também.
+     */
     public static void sendTo(CustomPacketPayload payload, ServerPlayer player) {
-        PacketDistributor.sendToPlayer(player, payload);
+        if (player.connection != null && player.connection.hasChannel(payload)) {
+            PacketDistributor.sendToPlayer(player, payload);
+        }
     }
 
     public static void sendToDimension(CustomPacketPayload payload, Level level) {
         if (level instanceof ServerLevel serverLevel) {
-            PacketDistributor.sendToPlayersInDimension(serverLevel, payload);
+            for (ServerPlayer player : serverLevel.players()) {
+                sendTo(payload, player);
+            }
         }
     }
 
@@ -51,12 +63,22 @@ public final class SHNetworkManager {
         if (level instanceof ServerLevel serverLevel) {
             ServerLevel targetLevel = serverLevel.getServer().getLevel(target.dimension());
             if (targetLevel != null) {
-                PacketDistributor.sendToPlayersNear(targetLevel, null, target.x(), target.y(), target.z(), target.range(), payload);
+                double rangeSq = target.range() * target.range();
+                for (ServerPlayer player : targetLevel.players()) {
+                    if (player.distanceToSqr(target.x(), target.y(), target.z()) < rangeSq) {
+                        sendTo(payload, player);
+                    }
+                }
             }
         }
     }
 
     public static void sendToAll(CustomPacketPayload payload) {
-        PacketDistributor.sendToAllPlayers(payload);
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server != null) {
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                sendTo(payload, player);
+            }
+        }
     }
 }

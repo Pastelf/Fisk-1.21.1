@@ -11,6 +11,7 @@ import com.fiskmods.heroes.common.hero.HeroTracker;
 import com.fiskmods.heroes.common.interaction.InteractionType;
 import com.fiskmods.heroes.util.SHClientUtils;
 import com.mojang.blaze3d.platform.InputConstants;
+import java.util.function.IntConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -53,8 +54,39 @@ public enum ClientInputHandler {
       }
    }
 
-   // STUB(port): comportamento ainda não portado: onMouse (roda do mouse para poderes/itens com IScrollAction) e
-   // onPlayerInteract (cliques viram InteractionType) dependem de itens, IDualItem e dos Interaction* da Fase 4.
+   /**
+    * Era onMouse(MouseEvent): a roda do mouse vai para o poder (por exemplo, o nível de velocidade do Flash com a tecla
+    * de supervelocidade apertada) em vez de trocar o item da hotbar.
+    * Port: o MouseEvent da 1.7.10 também trazia os botões, que o original repassava às KeyBindings antes de cancelar;
+    * o MouseScrollingEvent da 1.21 é só a roda.
+    */
+   @SubscribeEvent
+   public void onMouseScroll(InputEvent.MouseScrollingEvent event) {
+      if (this.mc.screen == null && this.mc.player != null) {
+         IntConsumer c = null;
+         // STUB(port): itens com IScrollAction (Fase 6) vinham antes do herói.
+         if (this.currentHero != null) {
+            c = this.currentHero.onScrollWheel(this.mc.player);
+         }
+         // STUB(port): ClientEventHandlerFT.onScrollWheel (FiskTag) vinha depois.
+
+         if (c != null) {
+            long l = System.currentTimeMillis() - this.systemTime;
+            // STUB(port): o limite escalava com TickrateHandler.clientTickrate (câmera lenta, camada 4); por enquanto 20.
+            if ((float)l <= 200.0F * (20.0F / 20.0F)) {
+               int i = (int)Math.signum(event.getScrollDeltaY());
+               if (i != 0) {
+                  c.accept(i);
+               }
+            }
+
+            event.setCanceled(true);
+         }
+      }
+   }
+
+   // STUB(port): comportamento ainda não portado: onPlayerInteract (cliques viram InteractionType) depende de itens,
+   // IDualItem e dos Interaction* de clique.
 
    @SubscribeEvent
    public void onPlayerTick(PlayerTickEvent.Post event) {

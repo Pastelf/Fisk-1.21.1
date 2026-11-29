@@ -31,6 +31,9 @@ public class ClientProxy extends CommonProxy {
       return key != null && key.isDown();
    }
 
+   // STUB(port): tickSuitEntity do cliente também chamava ClientSuitHandler.tick (efeitos de render, rastro, capa),
+   // que volta com a renderização na Fase 5.
+
    @Override
    public void reloadRenderers() {
       Minecraft.getInstance().levelRenderer.allChanged();
