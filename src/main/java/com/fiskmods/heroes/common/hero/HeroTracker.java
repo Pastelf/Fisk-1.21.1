@@ -15,6 +15,10 @@ public class HeroTracker {
       return entity instanceof Player || entity instanceof IHeroTrackedEntity;
    }
 
+   public static net.minecraft.world.item.ItemStack getHeroCore(net.minecraft.world.entity.LivingEntity entity, Hero hero) {
+      return entity.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.values()[5 - hero.getCorePieceOfSet()]); // STUB(port): peça central do traje (HEAD=5 ... FEET=2)
+   }
+
    public static HeroIteration iter(Player player) {
       return player instanceof IHeroTrackedEntity ? ((IHeroTrackedEntity)player).getWornSuit() : SHPlayerData.getData(player).getWornSuit();
    }

@@ -3,11 +3,17 @@ package com.fiskmods.heroes.pack.accessor;
 import com.fiskmods.heroes.common.quiver.Quiver;
 
 /**
- * STUB(port): a API de JS (pack/accessor) é portada depois do carregamento dos heróis.
- * Por enquanto o valor vai para o script sem embrulho.
+ * STUB(port): wrapper mínimo; os métodos que os scripts usam (ver a tabela "API de JS" no PORTING) entram depois do
+ * carregamento dos heróis. Por enquanto só guarda o objeto embrulhado.
  */
 public class JSQuiver {
-   public static Object wrap(Quiver value) {
-      return value;
+   protected final Quiver value;
+
+   protected JSQuiver(Quiver value) {
+      this.value = value;
+   }
+
+   public static JSQuiver wrap(Quiver value) {
+      return value == null ? null : new JSQuiver(value);
    }
 }

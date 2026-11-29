@@ -1,5 +1,13 @@
 package com.fiskmods.heroes.util;
 
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.block.Block;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -17,7 +25,7 @@ import org.joml.Vector3f;
 
 /**
  * Utilitários gerais do lado servidor.
- * STUB(port): faltam getStackFrom, dropItems, isMeleeDamage/isProjectileDamage (dependem de ExtendedDamage),
+ * STUB(port): faltam dropItems, isMeleeDamage/isProjectileDamage (dependem de ExtendedDamage),
  * hasAchievement (conquistas viram advancements na Fase 6) e isWeapon. Entram quando forem usados.
  */
 public class FiskServerUtils {
@@ -28,6 +36,54 @@ public class FiskServerUtils {
    public static String getActiveModName() {
       String id = getActiveModId();
       return ModList.get() == null ? id : ModList.get().getModContainerById(id).map(t -> t.getModInfo().getDisplayName()).orElse("Minecraft");
+   }
+
+   public static ItemStack getStackFrom(Object obj) {
+      if (obj instanceof Item item) {
+         return new ItemStack(item);
+      } else if (obj instanceof Block block) {
+         return new ItemStack(block);
+      } else if (obj instanceof ItemStack stack) {
+         return stack;
+      } else {
+         return obj instanceof String ? getStackFrom((String)obj) : null;
+      }
+   }
+
+   /**
+    * "modid:item", "modid:item@meta" ou "modid:item{nbt}".
+    * Port: sem metadata na 1.21 (o @meta é ignorado); o NBT vai para o componente minecraft:custom_data.
+    * Item que não existe (ainda) devolve null, como no original.
+    */
+   public static ItemStack getStackFrom(String s) {
+      if (s == null || s.isEmpty()) {
+         return null;
+      } else {
+         CompoundTag tag = null;
+         int i = s.indexOf('{');
+         if (i > -1) {
+            String s1 = s.substring(i);
+            s = s.substring(0, i);
+            tag = SaveHelper.fromJson(s1);
+         }
+
+         if ((i = s.indexOf('@')) > -1) {
+            s = s.substring(0, i);
+         }
+
+         ResourceLocation id = ResourceLocation.tryParse(s);
+         Item item = id != null ? BuiltInRegistries.ITEM.getOptional(id).orElse(null) : null;
+         if (item != null && item != Items.AIR) {
+            ItemStack stack = new ItemStack(item);
+            if (tag != null && !tag.isEmpty()) {
+               stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+            }
+
+            return stack;
+         } else {
+            return null;
+         }
+      }
    }
 
    public static ItemStack getStackInSlot(Player player, int slot) {

@@ -1,13 +1,21 @@
 package com.fiskmods.heroes.pack.accessor.entity;
 
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 
 /**
- * STUB(port): a API de JS (pack/accessor) é portada depois do carregamento dos heróis.
- * Por enquanto a entidade vai para o script sem embrulho.
+ * STUB(port): wrapper mínimo; os métodos que os scripts usam (ver a tabela "API de JS" no PORTING) entram depois do
+ * carregamento dos heróis. Por enquanto só guarda o objeto embrulhado.
  */
-public class JSEntityLiving {
-   public static Object wrap(LivingEntity entity) {
-      return entity;
+public class JSEntityLiving extends JSEntity {
+   protected JSEntityLiving(LivingEntity entity) {
+      super(entity);
+   }
+
+   public static JSEntityLiving wrap(LivingEntity entity) {
+      if (entity == null) {
+         return null;
+      }
+      return entity instanceof Player player ? JSPlayer.wrapPlayer(player) : new JSEntityLiving(entity);
    }
 }

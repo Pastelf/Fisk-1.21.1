@@ -3,11 +3,17 @@ package com.fiskmods.heroes.pack.accessor;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * STUB(port): a API de JS (pack/accessor) é portada depois do carregamento dos heróis.
- * Por enquanto o valor vai para o script sem embrulho.
+ * STUB(port): wrapper mínimo; os métodos que os scripts usam (ver a tabela "API de JS" no PORTING) entram depois do
+ * carregamento dos heróis. Por enquanto só guarda o objeto embrulhado.
  */
 public class JSItem {
-   public static Object wrap(ItemStack value) {
-      return value;
+   protected final ItemStack value;
+
+   protected JSItem(ItemStack value) {
+      this.value = value;
+   }
+
+   public static JSItem wrap(ItemStack value) {
+      return value == null ? null : new JSItem(value);
    }
 }

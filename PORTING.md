@@ -28,7 +28,7 @@ Legenda: [x] feito · [~] em andamento · [ ] a fazer
 - [x] Tabela transformer → evento / atributo / Mixin (seção abaixo)
 - [x] Levantamento da API de JS (seção abaixo)
 - [x] Reescrever à mão os 2 métodos que não decompilaram (`FiskServerUtils.cycle`, `SaveHelper.toBytes`), a partir do bytecode
-- [ ] Corrigir artefatos do decompilador conforme aparecerem (corrigidos: `fsk/Script.java`; casts `(T)` e boxing em `DataVar`/`DataVarInterp`/`Rule`; `this(null)` ambíguo em `DataVar`; precedência de cast nas contas do `Rule`)
+- [ ] Corrigir artefatos do decompilador conforme aparecerem (corrigidos: `fsk/Script.java`; casts `(T)` e boxing em `DataVar`/`DataVarInterp`/`Rule`; `this(null)` ambíguo em `DataVar`; precedência de cast nas contas do `Rule`; ordem do `++i` no `WeaponList`)
 - [ ] Isolar as 31 referências do núcleo ao FiskTag (fazer stubs ou cortar)
 
 ### Fase 2: esqueleto
@@ -61,7 +61,10 @@ O núcleo do original é muito entrelaçado (a classe `Hero` puxa, direta ou ind
    - `DamageType` vanilla (explosão, fogo, mágico, cacto) usa as tags de `DamageType` da 1.21.
 4. [x] `Modifier` (base) + `ModifierRegistry`: os 68 modifiers registrados com as propriedades deles (54 subclasses, mantidas só com construtor e `init`; o comportamento de cada uma — tick, dano, voo... — está marcado `// STUB(port)` e é portado nas Fases 4 e 5). `IBeamModifier` virou uma interface vazia por enquanto. Teste `ModifiersTest`: os 68 estão no registro, as regras das propriedades foram criadas e os 97 poderes do mod carregam (`Power.Adapter`) sem nenhum aviso.
    - Bug corrigido na camada 1: o `FiskRegistryEntry` exigia um `ResourceLocation` válido, mas os nomes das regras têm maiúsculas (`...cooldownTime`). Agora o nome em texto é a referência, como no 1.7.10.
-5. [ ] `Hero`, `HeroIteration`, `Tier`, `JSHero` (o builder que os scripts recebem em `init(hero)`), `HeroRegistry`
+5. [x] `Hero`, `HeroIteration`, `Tier`, `JSHero` (o builder que os scripts recebem em `init(hero)`), `HeroRegistry` (reescrito sem o `RegistrySimple`), mais `SoundOverrides`, `WeaponList`, `AttributeProfile`/`ArmorAttribute` (só nomes e funções de augment), `AugmentSet` e o `heropack.json`/`heropack.png` do pacote padrão. Teste `JSHeroTest`: os 45 heróis que não usam `implement()` rodam o `init(hero)`, viram `HeroJS` e entram no registro sem aviso.
+   - `ItemHeroArmor` é um stub que só guarda o nome da peça por herói (os 4 itens de traje com data components são o item "Trajes" desta fase).
+   - Os accessors de JS (`JSEntity`, `JSEntityLiving`, `JSPlayer`, `JSItem`, `JSModifier`, `JSRule`, `JSDataManager`...) são wrappers vazios por enquanto: o carregamento só precisa dos tipos; os métodos chamados em tempo de jogo vêm depois.
+   - Artefato corrigido em `WeaponList` (`entries[i] = ...(++i)`).
 6. [ ] Carregamento: `ReloadContainer`, `ExternalFile(Map)`, `PackLoader`, os loaders (`HeroPackHeroLoader`, `HeroPackObjectLoader`, `HeroPackExtLoader`), `HeroPack`/`HeroPackInfo` lendo do jar do mod e da pasta `fiskheroes/`. Fica pra depois: marketplace, download de sons e sync de heropacks com o servidor
 7. [ ] **Meta da fase:** um teste automático que carrega os 67 heróis e os 97 poderes do mod sem nenhum erro
 
