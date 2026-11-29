@@ -17,6 +17,7 @@ import com.fiskmods.heroes.common.item.ModItems;
 import com.fiskmods.heroes.common.network.SHNetworkManager;
 import com.fiskmods.heroes.common.potion.SHPotions;
 import com.fiskmods.heroes.common.tileentity.SHBlockEntities;
+import com.fiskmods.heroes.pack.HeroPackEngine;
 import com.fiskmods.heroes.pack.js.JSEngineOptions;
 import com.fiskmods.heroes.pack.js.JSScript;
 import com.mojang.logging.LogUtils;
@@ -28,6 +29,7 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 
@@ -86,7 +88,9 @@ public class FiskHeroes {
                 LOGGER.info("Nashorn OK ({})", result);
             } catch (Exception e) {
                 LOGGER.error("O motor de JavaScript (Nashorn) não iniciou; os heropacks não vão carregar", e);
+                return;
             }
+            HeroPackEngine.INSTANCE.init(FMLPaths.GAMEDIR.get());
         });
     }
 

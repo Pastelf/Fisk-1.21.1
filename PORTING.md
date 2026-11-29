@@ -42,8 +42,8 @@ Legenda: [x] feito · [~] em andamento · [ ] a fazer
 ### Fase 3: sistema de heróis
 - [x] Nashorn standalone (`org.openjdk.nashorn:nashorn-core` 15.4) via jarJar; `JSExecutor`/`JSScript` portados. Testes: os 235 scripts JS do mod compilam, arrow functions convertidas e `--no-java` bloqueando acesso a Java. Confirmado no jogo (runClient, 29/11/2026: "Nashorn OK (2,4,6)")
 - [x] Linguagem de animação `.fsk` (`com.fiskmods.fsk`) portada; teste compila e executa as 74 animações
-- [~] Conteúdo dos heropacks copiado (`data/`, `events/`, `renderers/`, `models/mesh`, `models/animations`); falta o loader (`pack/`), internos e externos, com reload listeners
-- [ ] Registro de heróis, `Power`, 60 modifiers, power properties
+- [x] Conteúdo dos heropacks copiado (`data/`, `events/`, `renderers/`, `models/mesh`, `models/animations`, `heropack.json`) e o loader (`pack/`) lendo o jar do mod e a pasta `fiskheroes/` (o reload roda no setup comum; reload listeners, `/reload` e sync com o servidor ficam pra depois)
+- [x] Registro de heróis, `Power`, os 68 modifiers, power properties (camadas 2 a 7 abaixo)
 - [ ] Trajes: NBT vira data components
 - [ ] Teclas de poder (`interaction/key`, 29 classes): KeyMappings + payloads
 
@@ -65,7 +65,10 @@ O núcleo do original é muito entrelaçado (a classe `Hero` puxa, direta ou ind
    - `ItemHeroArmor` é um stub que só guarda o nome da peça por herói (os 4 itens de traje com data components são o item "Trajes" desta fase).
    - Os accessors de JS (`JSEntity`, `JSEntityLiving`, `JSPlayer`, `JSItem`, `JSModifier`, `JSRule`, `JSDataManager`...) são wrappers vazios por enquanto: o carregamento só precisa dos tipos; os métodos chamados em tempo de jogo vêm depois.
    - Artefato corrigido em `WeaponList` (`entries[i] = ...(++i)`).
-6. [ ] Carregamento: `ReloadContainer`, `ExternalFile(Map)`, `PackLoader`, os loaders (`HeroPackHeroLoader`, `HeroPackObjectLoader`, `HeroPackExtLoader`), `HeroPack`/`HeroPackInfo` lendo do jar do mod e da pasta `fiskheroes/`. Fica pra depois: marketplace, download de sons e sync de heropacks com o servidor
+6. [x] Carregamento: `ReloadContainer`, `ExternalFile(Map)`, `PackLoader`, os loaders (`HeroPackHeroLoader`, `HeroPackObjectLoader`, `HeroPackExtLoader`), `HeroPack`/`HeroPackInfo` lendo do jar do mod e da pasta `fiskheroes/`. Fica pra depois: marketplace, download de sons e sync de heropacks com o servidor
+   - `HeroPack`/`HeroPackInfo` reescritos sobre `java.nio.file.Path`: pasta, `.zip`/`.jar` (aberto como FileSystem) e o jar do mod passam pelo mesmo caminho. Os `@HeroSupplier` vêm do scan do FML (`ModList.getAllScanData()`), no lugar do ASMDataTable.
+   - Os loaders do fabricator (nós e receitas) e do FiskTag não rodam ainda (posições 5 a 8 da tabela `LOADERS`).
+   - Bug corrigido: o reset do `HeroRegistry` agora limpa o registro de peças do `ItemHeroArmor`, como no original (sem isso, um segundo reload deixava os trajes sem assinatura de armadura).
 7. [ ] **Meta da fase:** um teste automático que carrega os 67 heróis e os 97 poderes do mod sem nenhum erro
 
 Testes: rodam dentro do FML (`unitTest` do MDG), com o jogo inicializado e o mod carregado. Em ambiente sem acesso a `resources.download.minecraft.net`, usar `gradlew test -PofflineAssets`.

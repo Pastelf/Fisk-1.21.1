@@ -4,10 +4,18 @@ import com.fiskmods.heroes.FiskHeroes;
 import com.fiskmods.heroes.common.BackupList;
 import com.fiskmods.heroes.common.BackupMap;
 import com.fiskmods.heroes.common.hero.augment.AugmentSet;
+import com.fiskmods.heroes.pack.HeroPack;
+import com.fiskmods.heroes.pack.HeroPackDomainFilter;
 import com.fiskmods.heroes.pack.HeroPackEngine;
 import com.fiskmods.heroes.pack.IRestorableRegistry;
 import com.fiskmods.heroes.pack.ReloadContainer;
+import com.fiskmods.heroes.pack.exception.HeroPackException;
 import com.google.common.collect.ImmutableSet;
+import java.lang.annotation.ElementType;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -16,13 +24,19 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforgespi.language.IModFileInfo;
+import net.neoforged.neoforgespi.language.ModFileScanData;
+import org.objectweb.asm.Type;
 
 /**
  * Registro dos heróis (recarregável junto com os heropacks).
  * Port: o original estendia o RegistrySimple do vanilla; agora o mapa é próprio, com o mesmo comportamento
  * (aliases, remaps e IDs numéricos na ordem de injeção).
- * STUB(port): reloadNatives (heróis de outros mods via @HeroSupplier) e a parte dos itens de armadura
- * (ItemHeroArmor.registry) e trajes de vaidade (AchievementSH) no reset/restore voltam na camada 6 e depois.
+ * Port: os @HeroSupplier eram achados pelo ASMDataTable no FMLConstructionEvent; agora vêm do scan do FML
+ * ({@link ModList#getAllScanData()}), e o pack nativo de cada mod é lido da raiz do jar dele.
+ * STUB(port): os trajes de vaidade (AchievementSH) no reset/restore voltam com as conquistas.
  */
 public class HeroRegistry implements Iterable<Hero>, IRestorableRegistry {
    private final BackupMap<String, Hero> registryObjects = new BackupMap<>();
@@ -112,6 +126,63 @@ public class HeroRegistry implements Iterable<Hero>, IRestorableRegistry {
       }
    }
 
+   /** Port: substitui o construct(FMLConstructionEvent) do original. */
+   private void scanSuppliers() {
+      if (this.listeners.isEmpty() && ModList.get() != null) {
+         String desc = Type.getType(HeroSupplier.class).getDescriptor();
+         for (ModFileScanData scan : ModList.get().getAllScanData()) {
+            for (ModFileScanData.AnnotationData data : scan.getAnnotations()) {
+               if (data.targetType() == ElementType.TYPE && data.annotationType().getDescriptor().equals(desc)) {
+                  this.listeners.put(String.valueOf(data.annotationData().get("value")), data.clazz().getClassName());
+               }
+            }
+         }
+      }
+   }
+
+   public int reloadNatives(ReloadContainer reload) throws HeroPackException {
+      this.scanSuppliers();
+      String domain = null;
+      int packCount = 0;
+
+      try {
+         Comparator<Entry<String, String>> c = Comparator.comparing(t -> "fiskheroes".equals(t.getKey()));
+
+         for (Entry<String, String> e : this.listeners.entrySet().stream().sorted(c.reversed()).collect(Collectors.toList())) {
+            domain = e.getKey();
+            IModFileInfo file = ModList.get().getModFileById(domain);
+            if (file != null) {
+               Class<?> mainClass = Class.forName(e.getValue());
+               HeroSupplier supplier = mainClass.getAnnotation(HeroSupplier.class);
+               Constructor<? extends HeroPack> constr = supplier.packClass().getConstructor(Path.class, boolean.class, HeroPackDomainFilter.class);
+               HeroPack pack = constr.newInstance(file.getFile().getSecureJar().getRootPath(), false, HeroPackDomainFilter.filterAllOrIgnore(domain));
+               pack.reload(null, reload);
+               if (pack.getHeroes() == null) {
+                  throw new IllegalStateException("HeroSuppliers must specify at least one hero!");
+               }
+
+               for (Field field : mainClass.getFields()) {
+                  if (field.getType() == Hero.class) {
+                     ResourceLocation key = ResourceLocation.fromNamespaceAndPath(domain, field.getName());
+                     Hero hero;
+                     if ((hero = pack.getHeroes().get(key)) != null) {
+                        field.set(null, hero);
+                        reload.heroes.put(key, hero);
+                     }
+                  }
+               }
+
+               reload.inject(pack);
+               packCount++;
+            }
+         }
+
+         return packCount;
+      } catch (Exception var18) {
+         throw new HeroPackException(String.format("Failed to register native heroes for domain %s", domain), var18);
+      }
+   }
+
    @Override
    public void inject(ReloadContainer reload) {
       reload.heroes.forEach((k, v) -> {
@@ -134,7 +205,7 @@ public class HeroRegistry implements Iterable<Hero>, IRestorableRegistry {
          // STUB(port): v.setRecipe(reload.fabricatorRecipes.get(k)) volta com o fabricator
       });
 
-      for (Entry<?, ?> e : reload.remaps.entrySet()) {
+      for (Entry<?, ?> e : ((Map<?, ?>)reload.remaps).entrySet()) {
          String key = String.valueOf(e.getKey());
          HeroIteration value;
          if (!key.isEmpty() && (value = HeroIteration.lookup(String.valueOf(e.getValue()))) != null) {
@@ -146,6 +217,10 @@ public class HeroRegistry implements Iterable<Hero>, IRestorableRegistry {
 
    @Override
    public void reset() {
+      for (ItemHeroArmor item : ItemHeroArmor.PIECES) {
+         item.registry.reset();
+      }
+
       this.registryObjects.reset();
       HeroIteration.REGISTRY.reset();
       HeroIteration.ID_REGISTRY.reset();
@@ -168,6 +243,10 @@ public class HeroRegistry implements Iterable<Hero>, IRestorableRegistry {
          this.aliasMap.restore();
          this.remaps.restore();
          this.nextId = this.backupNextId;
+
+         for (ItemHeroArmor item : ItemHeroArmor.PIECES) {
+            item.registry.restore();
+         }
       }
    }
 

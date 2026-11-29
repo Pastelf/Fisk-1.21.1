@@ -23,6 +23,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
 import net.minecraft.resources.ResourceLocation;
+import com.fiskmods.heroes.pack.TestPacks;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -33,6 +35,11 @@ class ModifiersTest {
     @BeforeAll
     static void init() {
         DamageTypeRegistry.INSTANCE.reset();
+    }
+
+    @AfterAll
+    static void restorePacks() throws Exception {
+        TestPacks.reloadDefault();
     }
 
     @Test

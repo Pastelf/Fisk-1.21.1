@@ -8,8 +8,7 @@ import org.apache.logging.log4j.Logger;
 
 /**
  * Motor dos heropacks.
- * STUB(port): por enquanto só os avisos de reload, o navegador de caminhos e o domínio atual.
- * Inicialização, sons, marketplace e sync com o servidor entram na camada 6 e depois.
+ * STUB(port): sons, marketplace e sync com o servidor ficam pra depois.
  */
 public enum HeroPackEngine {
    INSTANCE;
@@ -19,6 +18,30 @@ public enum HeroPackEngine {
    private final List<HeroPackEngine.ReloadWarning> warnings = new ArrayList<>();
    private final Navigator navigator = new Navigator();
    public String currentDomain;
+
+   private java.nio.file.Path packDir;
+
+   /**
+    * Carrega os heropacks (os do jar do mod e os da pasta fiskheroes/ do jogo).
+    * Port: no original rodava no início do servidor dedicado e no cliente; aqui roda no setup comum.
+    * STUB(port): sons, avisos no chat e sync com o servidor.
+    */
+   public void init(java.nio.file.Path gameDir) {
+      this.warnings.clear();
+      this.navigator.reset();
+      try {
+         HeroPackLoader.INSTANCE.reload(this.packDir = gameDir.resolve(HEROPACKS_DIR), false, null);
+      } catch (Exception e) {
+         LOGGER.error("Falha ao carregar os heropacks", e);
+      }
+      if (!this.warnings.isEmpty()) {
+         LOGGER.warn("{} aviso(s) ao carregar os heropacks", this.warnings.size());
+      }
+   }
+
+   public java.nio.file.Path getPackDir() {
+      return this.packDir;
+   }
 
    public static String getCurrentDomain() {
       return INSTANCE.currentDomain != null ? INSTANCE.currentDomain : "fiskheroes";

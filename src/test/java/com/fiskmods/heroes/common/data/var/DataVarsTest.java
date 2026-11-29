@@ -24,6 +24,8 @@ import java.util.Map;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.Level;
+import com.fiskmods.heroes.pack.TestPacks;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -36,7 +38,14 @@ class DataVarsTest {
     static void init() {
         DataVar.init();
         new CommonProxy().registerAdapters();
+        // o mod já carregou os heropacks no setup; as variáveis dinâmicas do heropack.json ficam de fora da conta
+        DataVar.REGISTRY.inject(new ReloadContainer());
         staticCount = DataVar.REGISTRY.size();
+    }
+
+    @AfterAll
+    static void restorePacks() throws Exception {
+        TestPacks.reloadDefault(); // devolve os registros ao estado do jogo para os outros testes
     }
 
     private static int expectedStaticCount() {

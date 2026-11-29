@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import net.minecraft.resources.ResourceLocation;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -34,6 +35,11 @@ class JSHeroTest {
         try (Stream<Path> s = Files.list(DATA.resolve(dir))) {
             return s.filter(p -> p.toString().endsWith(ext)).sorted().toList();
         }
+    }
+
+    @AfterAll
+    static void restorePacks() throws Exception {
+        TestPacks.reloadDefault();
     }
 
     @Test
@@ -85,7 +91,7 @@ class JSHeroTest {
         Hero hero = Hero.getHeroFromName("fiskheroes:batman_dceu");
         assertNotNull(hero);
         assertEquals("fiskheroes:batman_dceu", hero.getName());
-        assertTrue(hero.getArmorSignature() != 0);
+        assertTrue(hero.getArmorSignature() != 0, "assinatura de armadura vazia");
         assertTrue(hero.getTier().compareTo(Tier.T1) >= 0);
         assertNotNull(hero.getDefault());
     }
