@@ -49,6 +49,12 @@ neoForge {
             sourceSet(sourceSets.main)
         }
     }
+
+    // Testes rodam dentro do FML (jogo inicializado e o mod carregado), então podem usar classes e registros do Minecraft
+    unitTest {
+        enable()
+        testedMod = mods."${mod_id}"
+    }
 }
 
 sourceSets.main.resources { srcDir 'src/generated/resources' }
@@ -73,6 +79,8 @@ dependencies {
 
 tasks.named('test', Test) {
     useJUnitPlatform()
+    // Com o unitTest do MDG o diretório de trabalho é build/minecraft-junit; os testes acham os arquivos do projeto por aqui
+    systemProperty 'fiskheroes.projectDir', projectDir.absolutePath
 }
 
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
@@ -105,5 +113,23 @@ idea {
     module {
         downloadSources = true
         downloadJavadoc = true
+    }
+}
+
+// Ambientes sem acesso a resources.download.minecraft.net (CI, sandbox): `gradlew test -PofflineAssets`
+// pula o download dos assets e usa só o índice que já estiver no cache. Os testes não precisam de sons nem texturas.
+if (project.hasProperty('offlineAssets')) {
+    var assetsRoot = new File(gradle.gradleUserHomeDir, 'caches/neoformruntime/assets')
+    tasks.named('downloadAssets').configure {
+        actions.clear()
+        var propsFile = assetPropertiesFile
+        doLast {
+            var index = new File(assetsRoot, 'indexes').listFiles()?.find { it.name.endsWith('.json') }
+            if (index == null) {
+                throw new GradleException('-PofflineAssets: nenhum índice de assets no cache em ' + assetsRoot)
+            }
+            propsFile.get().asFile.parentFile.mkdirs()
+            propsFile.get().asFile.text = "assets_root=${assetsRoot.absolutePath.replace('\\', '/')}\nasset_index=${index.name - '.json'}\n"
+        }
     }
 }

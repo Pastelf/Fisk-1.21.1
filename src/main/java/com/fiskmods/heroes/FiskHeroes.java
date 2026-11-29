@@ -7,6 +7,11 @@ import com.fiskmods.heroes.common.block.ModBlocks;
 import com.fiskmods.heroes.common.component.SHDataComponents;
 import com.fiskmods.heroes.common.config.SHConfig;
 import com.fiskmods.heroes.common.container.SHMenus;
+import com.fiskmods.heroes.common.data.var.DataEventHandler;
+import com.fiskmods.heroes.common.data.var.DataVar;
+import com.fiskmods.heroes.common.event.CommonEntityHandler;
+import com.fiskmods.heroes.common.event.CommonEventHandler;
+import com.fiskmods.heroes.common.proxy.CommonProxy;
 import com.fiskmods.heroes.common.data.SHAttachments;
 import com.fiskmods.heroes.common.entity.SHEntities;
 import com.fiskmods.heroes.common.item.ModItems;
@@ -24,6 +29,7 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 
 /**
@@ -38,6 +44,8 @@ public class FiskHeroes {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public static boolean isAprilFirst;
+    /** No cliente físico, o FiskHeroesClient troca por um ClientProxy (só é usado depois da construção dos mods). */
+    public static CommonProxy proxy = new CommonProxy();
 
     public FiskHeroes(IEventBus modBus, ModContainer container) {
         LocalDate today = LocalDate.now();
@@ -56,6 +64,13 @@ public class FiskHeroes {
         SHCreativeTabs.REGISTER.register(modBus);
 
         modBus.addListener(SHNetworkManager::register);
+
+        // Sistema de DataVars: registra as variáveis de Vars (a ordem define os IDs de rede) e os adaptadores do SaveHelper
+        DataVar.init();
+        proxy.registerAdapters();
+        NeoForge.EVENT_BUS.register(DataEventHandler.INSTANCE);
+        NeoForge.EVENT_BUS.register(CommonEntityHandler.INSTANCE);
+        NeoForge.EVENT_BUS.register(CommonEventHandler.INSTANCE);
         modBus.addListener(FiskHeroes::commonSetup);
 
         container.registerConfig(ModConfig.Type.SERVER, SHConfig.SERVER_SPEC);

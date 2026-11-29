@@ -1,0 +1,63 @@
+package com.fiskmods.heroes.util;
+
+import com.fiskmods.heroes.client.pack.json.sound.SoundTrigger;
+import com.fiskmods.heroes.common.data.var.DataVar;
+import com.fiskmods.heroes.common.data.var.Vars;
+import com.fiskmods.heroes.common.hero.Hero;
+import com.fiskmods.heroes.common.hero.HeroIteration;
+import com.fiskmods.heroes.common.hero.HeroTracker;
+import com.fiskmods.heroes.common.hero.modifier.Modifier;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+
+/**
+ * Utilitários gerais do núcleo.
+ * STUB(port): só os métodos que o sistema de DataVars usa; o resto (cerca de 650 linhas) entra aos poucos.
+ */
+public class SHHelper {
+   public static void incr(DataVar<Float> data, Entity entity, float ticksIncr, float ticksDecr, boolean incr, boolean decr) {
+      float f = data.get(entity);
+      if (incr && f < 1.0F) {
+         data.incr(entity, 1.0F / ticksIncr);
+      } else if (decr && f > 0.0F) {
+         data.incr(entity, -1.0F / ticksDecr);
+      }
+
+      data.clamp(entity, 0.0F, 1.0F);
+   }
+
+   public static void incr(DataVar<Float> data, Entity entity, float ticks, boolean incr, boolean decr) {
+      incr(data, entity, ticks, ticks, incr, decr);
+   }
+
+   public static void incr(DataVar<Float> data, Entity entity, float ticksIncr, float ticksDecr, boolean condition) {
+      incr(data, entity, ticksIncr, ticksDecr, condition, !condition);
+   }
+
+   public static void incr(DataVar<Float> data, Entity entity, float ticks, boolean condition) {
+      incr(data, entity, ticks, ticks, condition);
+   }
+
+   public static boolean hasMaskToggle(Entity entity, HeroIteration iter) {
+      return iter != null && !iter.disableMask && entity instanceof LivingEntity && iter.hero.hasProperty((LivingEntity)entity, Hero.Property.MASK_TOGGLE);
+   }
+
+   public static void dispatchSound(LivingEntity entity, SoundTrigger trigger, Modifier... modifiers) {
+      if (entity.level().isClientSide) {
+         Hero hero = HeroTracker.get(entity);
+         if (hero != null) {
+            if (modifiers.length == 1) {
+               hero.dispatchSound(entity, trigger, modifiers[0]);
+            } else {
+               hero.dispatchSound(entity, trigger, modifiers);
+            }
+         }
+      }
+   }
+
+   public static boolean shouldStayInvisible(LivingEntity entity) {
+      // STUB(port): falta StatusEffect.has(entity, StatEffect.STEALTH)
+      return entity.hasEffect(MobEffects.INVISIBILITY) || Vars.INVISIBLE.get(entity) || Vars.SHADOWFORM.get(entity);
+   }
+}

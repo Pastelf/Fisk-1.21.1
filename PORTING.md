@@ -27,16 +27,16 @@ Legenda: [x] feito · [~] em andamento · [ ] a fazer
 - [x] Inventário por sistema (seção abaixo)
 - [x] Tabela transformer → evento / atributo / Mixin (seção abaixo)
 - [x] Levantamento da API de JS (seção abaixo)
-- [ ] Reescrever à mão os 2 métodos que não decompilaram (`FiskServerUtils`, `SaveHelper`)
-- [ ] Corrigir artefatos do decompilador conforme aparecerem (1 corrigido em `fsk/Script.java`)
+- [x] Reescrever à mão os 2 métodos que não decompilaram (`FiskServerUtils.cycle`, `SaveHelper.toBytes`), a partir do bytecode
+- [ ] Corrigir artefatos do decompilador conforme aparecerem (corrigidos: `fsk/Script.java`; casts `(T)` e boxing em `DataVar`/`DataVarInterp`; `this(null)` ambíguo em `DataVar`)
 - [ ] Isolar as 31 referências do núcleo ao FiskTag (fazer stubs ou cortar)
 
 ### Fase 2: esqueleto
 - [x] Projeto ModDevGradle (NeoForge 21.1.268) e `neoforge.mods.toml` com créditos — compila (`gradlew build`)
 - [x] Registros com `DeferredRegister`: itens, blocos, entidades, block entities, sons, menus, partículas, efeitos, data components e as 7 abas criativas (ícones provisórios)
 - [x] Config com `ModConfigSpec`: SERVER (qrSpread; sincroniza sozinho), STARTUP (jsOptimisticTypes) e CLIENT (HUD, teclas, milhas...). Lista "Unphasable Blocks" virou a tag `#fiskheroes:unphasable`
-- [~] Rede: estrutura pronta (`SHNetworkManager` + `SyncEntityDataPayload` como modelo); faltam as 50 mensagens
-- [~] Data Attachments `player_data` (copiado na morte) e `entity_data` criados; as DataVars entram na Fase 3
+- [~] Rede: `SHNetworkManager` com `sendTo*` no lugar do `wrapper`; feitas `MessageData.Sync`/`Broadcast` e `MessageBroadcastState` (3 de 50)
+- [x] Data Attachments `player_data` (copiado na morte com `copyHandler`, como o `Clone` do original) e `entity_data`; o `player_data` guarda o `DataContainer` com as DataVars
 - [x] `fiskheroes.mixins.json` configurado (vazio, pacote `com.fiskmods.heroes.mixin`)
 
 ### Fase 3: sistema de heróis
@@ -51,12 +51,17 @@ Legenda: [x] feito · [~] em andamento · [ ] a fazer
 O núcleo do original é muito entrelaçado (a classe `Hero` puxa, direta ou indiretamente, quase 1.800 classes). Então o port vai de baixo pra cima, uma camada por vez, sempre compilando:
 
 1. [x] Utilitários e registros internos: `BackupMap`, `Navigator`, `PathJoiner`, `util/function`, `FiskRegistryEntry`, `FiskSimpleRegistry`, `FiskRegistryNumerical`, `FiskDelegate`. O `RegistrySimple` do vanilla e o `RegistryDelegate` do FML foram substituídos por implementação própria.
-2. [ ] Sistema de DataVars (`common/data/var`: `DataVar`, `Vars`, `DataContainer`, `DataSyncer`), ligado aos attachments `player_data`/`entity_data` e ao payload de sync
+2. [x] Sistema de DataVars (`common/data/var`: `DataVar`, `Vars` com as 141 variáveis (189 contando as `prev_` das interpoladas), `DataContainer`, `DataSyncer`, as 28 subclasses), `DataRegistry` com variáveis dinâmicas dos heropacks, `SaveHelper` (NBT e bytes), `DimensionalCoords`, ligado ao attachment `player_data` e aos payloads `MessageData`. Teste `DataVarsTest`: IDs de rede consecutivos, tipos genéricos, flags, ida e volta em bytes e NBT, injeção e remoção de variáveis dinâmicas.
+   - `Vars` depende de `Modifier`, `Hero`, `HeroIteration`, `ModifierEntry`, `SHHelper`, `SHPredicates` etc., então essas classes entraram como stubs (`// STUB(port):`) e são completadas nas camadas seguintes. `AnimationState`, `Quiver` e `WallCrawling` também são versões mínimas.
+   - A dimensão do `DimensionalCoords` virou `ResourceKey<Level>` (era `int`).
+   - O lado servidor do `MessageData.Sync` só aceita variáveis da entidade do próprio jogador (o original aceitava qualquer id).
 3. [ ] Propriedades de poder (`PowerProperty*`, `PropertyGetter`, `power/prop`) + `Power`, `ModifierEntry`, `PowerHud`, `PowerRegistry`
 4. [ ] `Modifier` (base) + `ModifierRegistry`: registrar os 60 modifiers com as propriedades deles. O comportamento de cada modifier (tick, dano, voo...) é portado depois, um por um, nas Fases 4 e 5
 5. [ ] `Hero`, `HeroIteration`, `Tier`, `JSHero` (o builder que os scripts recebem em `init(hero)`), `HeroRegistry`
 6. [ ] Carregamento: `ReloadContainer`, `ExternalFile(Map)`, `PackLoader`, os loaders (`HeroPackHeroLoader`, `HeroPackObjectLoader`, `HeroPackExtLoader`), `HeroPack`/`HeroPackInfo` lendo do jar do mod e da pasta `fiskheroes/`. Fica pra depois: marketplace, download de sons e sync de heropacks com o servidor
 7. [ ] **Meta da fase:** um teste automático que carrega os 67 heróis e os 97 poderes do mod sem nenhum erro
+
+Testes: rodam dentro do FML (`unitTest` do MDG), com o jogo inicializado e o mod carregado. Em ambiente sem acesso a `resources.download.minecraft.net`, usar `gradlew test -PofflineAssets`.
 
 Convenções do port:
 - Copiar o arquivo decompilado (do `fisk_src_legivel.zip`), manter pacote e nome da classe e trocar só o necessário pelos nomes Mojang da 1.21.1.

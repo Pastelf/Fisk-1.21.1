@@ -16,7 +16,7 @@ import org.junit.jupiter.api.TestFactory;
 
 /** Garante que o Nashorn standalone roda os scripts dos heropacks como o Nashorn do Java 8 rodava. */
 class JSExecutorTest {
-    private static final Path ASSETS = Path.of("src/main/resources/assets");
+    private static final Path ASSETS = Path.of(System.getProperty("fiskheroes.projectDir", "."), "src/main/resources/assets");
 
     @Test
     void runsFunctionsAndBindings() throws Exception {

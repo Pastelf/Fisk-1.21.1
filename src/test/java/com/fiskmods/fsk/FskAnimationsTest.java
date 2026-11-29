@@ -13,7 +13,7 @@ import org.junit.jupiter.api.TestFactory;
 
 /** Compila e executa todas as animações .fsk do mod com a linguagem portada. */
 class FskAnimationsTest {
-    private static final Path ASSETS = Path.of("src/main/resources/assets");
+    private static final Path ASSETS = Path.of(System.getProperty("fiskheroes.projectDir", "."), "src/main/resources/assets");
 
     @TestFactory
     Stream<DynamicTest> everyAnimationCompilesAndRuns() throws IOException {
