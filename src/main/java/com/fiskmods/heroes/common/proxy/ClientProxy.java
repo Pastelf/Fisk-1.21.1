@@ -16,6 +16,31 @@ public class ClientProxy extends CommonProxy {
       return entity == this.getPlayer();
    }
 
+   @Override
+   public CommonProxy.IMovementInput getMovementInput() {
+      return new CommonProxy.IMovementInput() {
+         @Override
+         public float forward() {
+            return Minecraft.getInstance().player != null ? Minecraft.getInstance().player.input.forwardImpulse : 0.0F;
+         }
+
+         @Override
+         public float strafe() {
+            return Minecraft.getInstance().player != null ? Minecraft.getInstance().player.input.leftImpulse : 0.0F;
+         }
+
+         @Override
+         public boolean jump() {
+            return Minecraft.getInstance().player != null && Minecraft.getInstance().player.input.jumping;
+         }
+
+         @Override
+         public boolean sneak() {
+            return Minecraft.getInstance().player != null && Minecraft.getInstance().player.input.shiftKeyDown;
+         }
+      };
+   }
+
    /** Port: era ClientRenderHandler.renderTick; o DeltaTracker da 1.21 já dá o partial tick. */
    @Override
    public float getRenderTick() {

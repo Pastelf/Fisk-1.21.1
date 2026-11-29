@@ -45,7 +45,7 @@ public class FiskSimpleRegistry<T extends FiskRegistryEntry<T>> implements Itera
                 try {
                     putObject(domain + ":" + field.getName().toLowerCase(Locale.ROOT), (T) field.get(null));
                 } catch (Exception e) {
-                    e.printStackTrace();
+                    org.slf4j.LoggerFactory.getLogger(FiskSimpleRegistry.class).error("Falha ao registrar {}.{}", c.getSimpleName(), field.getName(), e);
                 }
             }
         }

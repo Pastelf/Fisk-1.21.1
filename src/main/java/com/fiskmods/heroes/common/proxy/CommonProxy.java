@@ -6,6 +6,7 @@ import com.fiskmods.heroes.common.DimensionalCoords;
 import com.fiskmods.heroes.common.config.Rule;
 import com.fiskmods.heroes.common.data.effect.StatEffect;
 import com.fiskmods.heroes.common.data.var.DataVar;
+import com.fiskmods.heroes.common.hero.modifier.Modifier;
 import com.fiskmods.heroes.common.data.type.CooldownContainer;
 import com.fiskmods.heroes.common.data.type.WallCrawling;
 import com.fiskmods.heroes.common.quiver.Quiver;
@@ -21,11 +22,11 @@ import net.minecraft.world.entity.player.Player;
  * STUB(port): só o que o núcleo já usa (jogador do cliente, render tick e adaptadores do SaveHelper).
  */
 public class CommonProxy {
-   /** Ordem do original: regras, DataVars, (modifiers), efeitos de status; depois os adaptadores. */
+   /** Ordem do original: regras, DataVars, modifiers, efeitos de status; depois os adaptadores. */
    public void preInit() {
       Rule.init();
       DataVar.init();
-      // STUB(port): Modifier.register() entra na camada 4
+      Modifier.register();
       StatEffect.register();
       this.registerAdapters();
    }
@@ -55,5 +56,30 @@ public class CommonProxy {
 
    public float getRenderTick() {
       return 1.0F;
+   }
+
+   public CommonProxy.IMovementInput getMovementInput() {
+      return CommonProxy.IMovementInput.NULL;
+   }
+
+   public interface IMovementInput {
+      CommonProxy.IMovementInput NULL = new CommonProxy.IMovementInput() {
+      };
+
+      default float forward() {
+         return 0.0F;
+      }
+
+      default float strafe() {
+         return 0.0F;
+      }
+
+      default boolean jump() {
+         return false;
+      }
+
+      default boolean sneak() {
+         return false;
+      }
    }
 }
