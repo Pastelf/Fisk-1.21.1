@@ -69,7 +69,7 @@ O núcleo do original é muito entrelaçado (a classe `Hero` puxa, direta ou ind
    - `HeroPack`/`HeroPackInfo` reescritos sobre `java.nio.file.Path`: pasta, `.zip`/`.jar` (aberto como FileSystem) e o jar do mod passam pelo mesmo caminho. Os `@HeroSupplier` vêm do scan do FML (`ModList.getAllScanData()`), no lugar do ASMDataTable.
    - Os loaders do fabricator (nós e receitas) e do FiskTag não rodam ainda (posições 5 a 8 da tabela `LOADERS`).
    - Bug corrigido: o reset do `HeroRegistry` agora limpa o registro de peças do `ItemHeroArmor`, como no original (sem isso, um segundo reload deixava os trajes sem assinatura de armadura).
-7. [x] **Meta da fase:** `HeroPackLoadTest` faz o reload completo e carrega, do jar do mod, os 67 heróis e os 97 poderes com zero avisos (inclui os 22 heróis que usam `implement()` e as variáveis dinâmicas do `heropack.json`). O mesmo reload roda no setup do mod: o log mostra "Successfully loaded 1 HeroPack(s)! (67 heroes and 97 powers)".
+7. [x] **Meta da fase:** `HeroPackLoadTest` faz o reload completo e carrega, do jar do mod, os 67 heróis e os 97 poderes com zero avisos (inclui os 22 heróis que usam `implement()` e as variáveis dinâmicas do `heropack.json`). O mesmo reload roda no setup do mod. Confirmado no jogo (runClient, 29/11/2026): o log mostra "Successfully loaded 1 HeroPack(s)! (67 heroes and 97 powers)", sem avisos nem erros de rede ao entrar num mundo.
 
 Testes: rodam dentro do FML (`unitTest` do MDG), com o jogo inicializado e o mod carregado. Em ambiente sem acesso a `resources.download.minecraft.net`, usar `gradlew test -PofflineAssets`.
 
