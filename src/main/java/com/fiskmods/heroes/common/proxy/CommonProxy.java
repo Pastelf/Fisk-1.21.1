@@ -1,5 +1,6 @@
 package com.fiskmods.heroes.common.proxy;
 
+import com.fiskmods.heroes.common.interaction.InteractionHandler;
 import com.fiskmods.heroes.client.animation.AnimationState;
 import com.fiskmods.heroes.client.pack.json.sound.SoundDispatcher;
 import com.fiskmods.heroes.common.DimensionalCoords;
@@ -28,6 +29,7 @@ public class CommonProxy {
       DataVar.init();
       Modifier.register();
       StatEffect.register();
+      InteractionHandler.register();
       this.registerAdapters();
    }
 
@@ -52,6 +54,15 @@ public class CommonProxy {
 
    public boolean isClientPlayer(Entity entity) {
       return false;
+   }
+
+   /** Se a tecla de índice {@code KeyIndex} está apertada. Só o cliente sabe; aqui é sempre false. */
+   public boolean isKeyDown(int index) {
+      return false;
+   }
+
+   /** Era SHClientUtils.reloadRenderers: refaz a malha dos chunks (intangibilidade e forma de sombra mudam o que se vê). */
+   public void reloadRenderers() {
    }
 
    public float getRenderTick() {

@@ -1,5 +1,7 @@
 package com.fiskmods.heroes.common.proxy;
 
+import com.fiskmods.heroes.client.keybinds.SHKeyBinds;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -14,6 +16,24 @@ public class ClientProxy extends CommonProxy {
    @Override
    public boolean isClientPlayer(Entity entity) {
       return entity == this.getPlayer();
+   }
+
+   /**
+    * Port: substitui o KeyBinding.getIsKeyPressed das interações. No singleplayer a proxy do cliente também é a do
+    * servidor integrado, então fora da thread do cliente a resposta é false (o servidor não vê teclado).
+    */
+   @Override
+   public boolean isKeyDown(int index) {
+      if (!Minecraft.getInstance().isSameThread()) {
+         return false;
+      }
+      KeyMapping key = SHKeyBinds.get(index);
+      return key != null && key.isDown();
+   }
+
+   @Override
+   public void reloadRenderers() {
+      Minecraft.getInstance().levelRenderer.allChanged();
    }
 
    @Override

@@ -11,6 +11,7 @@ import com.fiskmods.heroes.common.data.var.Vars;
 import com.fiskmods.heroes.common.hero.Hero;
 import com.fiskmods.heroes.common.hero.HeroIteration;
 import com.fiskmods.heroes.common.hero.HeroTracker;
+import com.fiskmods.heroes.common.hero.ItemHeroArmor;
 import com.fiskmods.heroes.common.hero.modifier.Modifier;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -76,5 +77,25 @@ public class SHHelper {
 
    public static boolean shouldStayInvisible(LivingEntity entity) {
       return entity.hasEffect(MobEffects.INVISIBILITY) || StatusEffect.has(entity, StatEffect.STEALTH) || Vars.INVISIBLE.get(entity) || Vars.SHADOWFORM.get(entity);
+   }
+
+   public static ItemStack[] getEquippedWeapons(LivingEntity entity, Hero hero) {
+      ItemStack stack = HeroTracker.getHeroCore(entity, hero);
+      return stack != null ? ItemHeroArmor.getWeapons(stack) : null;
+   }
+
+   /** Port: a mão vazia era null na 1.7.10; aqui é ItemStack.EMPTY. */
+   public static boolean canEquipWeapon(LivingEntity entity, Hero hero) {
+      ItemStack[] weapons = getEquippedWeapons(entity, hero);
+      if (weapons != null && weapons.length > 0 && !hero.getWeaponStacks().isEmpty()) {
+         ItemStack held = entity.getMainHandItem();
+         if (hero.getWeaponStacks().size() == 1) {
+            return weapons[0] != null ? held.isEmpty() : !held.isEmpty() && hero.getWeaponStacks().isValid(0, held);
+         } else {
+            return held.isEmpty() || hero.isValidWeapon(held);
+         }
+      } else {
+         return false;
+      }
    }
 }

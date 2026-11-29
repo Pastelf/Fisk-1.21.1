@@ -1,6 +1,13 @@
 package com.fiskmods.heroes.client;
 
 import com.fiskmods.heroes.FiskHeroes;
+import com.fiskmods.heroes.client.keybinds.SHKeyBinds;
+import com.fiskmods.heroes.common.config.SHConfig;
+import com.fiskmods.heroes.common.event.ClientInputHandler;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import com.fiskmods.heroes.common.proxy.ClientProxy;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.ModContainer;
@@ -8,11 +15,21 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 
-/** Entrada do lado cliente (substitui o ClientProxy). Registra a tela de configuração e o ClientProxy. */
+/** Entrada do lado cliente (substitui o ClientProxy). Registra a tela de configuração, o ClientProxy e as teclas. */
 @Mod(value = FiskHeroes.MODID, dist = Dist.CLIENT)
 public class FiskHeroesClient {
-    public FiskHeroesClient(ModContainer container) {
+    public FiskHeroesClient(ModContainer container, IEventBus modBus) {
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         FiskHeroes.proxy = new ClientProxy();
+        modBus.addListener(SHKeyBinds::register);
+        modBus.addListener(ModConfigEvent.Loading.class, e -> onConfig(e.getConfig()));
+        modBus.addListener(ModConfigEvent.Reloading.class, e -> onConfig(e.getConfig()));
+        NeoForge.EVENT_BUS.register(ClientInputHandler.INSTANCE);
+    }
+
+    private static void onConfig(ModConfig config) {
+        if (config.getSpec() == SHConfig.CLIENT_SPEC) {
+            SHKeyBinds.onConfigLoad();
+        }
     }
 }

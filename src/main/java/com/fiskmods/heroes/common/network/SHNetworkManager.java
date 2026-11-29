@@ -1,6 +1,7 @@
 package com.fiskmods.heroes.common.network;
 
 import com.fiskmods.heroes.FiskHeroes;
+import com.fiskmods.heroes.common.interaction.Interaction;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,6 +27,8 @@ public final class SHNetworkManager {
         registrar.playToClient(MessageData.Broadcast.TYPE, MessageData.Broadcast.STREAM_CODEC, MessageData.Broadcast::handle);
         registrar.playBidirectional(MessageData.Sync.TYPE, MessageData.Sync.STREAM_CODEC, MessageData.Sync::handle);
         registrar.playToClient(MessageBroadcastState.TYPE, MessageBroadcastState.STREAM_CODEC, MessageBroadcastState::handle);
+        registrar.playBidirectional(MessageInteraction.TYPE, MessageInteraction.STREAM_CODEC, MessageInteraction::handle);
+        registrar.playBidirectional(MessageKeyFuncPress.TYPE, MessageKeyFuncPress.STREAM_CODEC, MessageKeyFuncPress::handle);
         registrar.playToClient(MessageUpdateWornSuit.TYPE, MessageUpdateWornSuit.STREAM_CODEC, MessageUpdateWornSuit::handle);
     }
 
@@ -40,6 +43,16 @@ public final class SHNetworkManager {
     public static void sendToDimension(CustomPacketPayload payload, Level level) {
         if (level instanceof ServerLevel serverLevel) {
             PacketDistributor.sendToPlayersInDimension(serverLevel, payload);
+        }
+    }
+
+    /** Era o sendToAllAround(msg, TargetPoint) do wrapper. */
+    public static void sendToAllAround(CustomPacketPayload payload, Level level, Interaction.TargetPoint target) {
+        if (level instanceof ServerLevel serverLevel) {
+            ServerLevel targetLevel = serverLevel.getServer().getLevel(target.dimension());
+            if (targetLevel != null) {
+                PacketDistributor.sendToPlayersNear(targetLevel, null, target.x(), target.y(), target.z(), target.range(), payload);
+            }
         }
     }
 

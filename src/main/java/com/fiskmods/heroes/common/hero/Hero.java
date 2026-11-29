@@ -1,5 +1,6 @@
 package com.fiskmods.heroes.common.hero;
 
+import com.fiskmods.heroes.common.interaction.key.KeyIndex;
 import net.minecraft.network.Utf8String;
 import com.fiskmods.heroes.client.pack.json.sound.DispatchTargetFormat;
 import com.fiskmods.heroes.client.pack.json.sound.IDispatchTarget;
@@ -207,7 +208,19 @@ public abstract class Hero implements Comparable<Hero>, Predicate<Entity>, SaveH
 
    public abstract String getKeyName(String var1);
 
-   // STUB(port): getKey / isKeyPressed (KeyMappings do cliente, SHKeyBinds) voltam com as teclas de poder (interaction/key)
+   /** Port: devolve um índice de {@link KeyIndex} em vez da KeyBinding do cliente (ver KeyIndex). */
+   public final int getKey(String key) {
+      return KeyIndex.fromHeroKey(this.getKeyBinding(key));
+   }
+
+   public final int getKey(LivingEntity entity, String key) {
+      return this.isKeyBindEnabled(entity, key) ? this.getKey(key) : KeyIndex.NONE;
+   }
+
+   /** Só tem sentido no cliente; no servidor a proxy responde sempre false. */
+   public final boolean isKeyPressed(LivingEntity entity, String key) {
+      return KeyIndex.isDown(this.getKey(entity, key));
+   }
 
    @Override
    public final DispatchTargetFormat getFormat() {
