@@ -40,7 +40,7 @@ Legenda: [x] feito · [~] em andamento · [ ] a fazer
 - [x] `fiskheroes.mixins.json` configurado (vazio, pacote `com.fiskmods.heroes.mixin`)
 
 ### Fase 3: sistema de heróis
-- [x] Nashorn standalone (`org.openjdk.nashorn:nashorn-core` 15.4) via jarJar; `JSExecutor`/`JSScript` portados. Testes: os 235 scripts JS do mod compilam, arrow functions convertidas e `--no-java` bloqueando acesso a Java. Falta confirmar no jogo (log "Nashorn OK")
+- [x] Nashorn standalone (`org.openjdk.nashorn:nashorn-core` 15.4) via jarJar; `JSExecutor`/`JSScript` portados. Testes: os 235 scripts JS do mod compilam, arrow functions convertidas e `--no-java` bloqueando acesso a Java. Confirmado no jogo (runClient, 29/11/2026: "Nashorn OK (2,4,6)")
 - [x] Linguagem de animação `.fsk` (`com.fiskmods.fsk`) portada; teste compila e executa as 74 animações
 - [~] Conteúdo dos heropacks copiado (`data/`, `events/`, `renderers/`, `models/mesh`, `models/animations`); falta o loader (`pack/`), internos e externos, com reload listeners
 - [ ] Registro de heróis, `Power`, 60 modifiers, power properties
