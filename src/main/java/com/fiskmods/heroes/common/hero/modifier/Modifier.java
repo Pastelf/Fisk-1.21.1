@@ -79,6 +79,25 @@ public class Modifier extends FiskRegistryEntry<Modifier> implements DataPredica
    public static final Modifier WEB_SWINGING = new Modifier();
    public static final Modifier WEB_ZIP = new Modifier();
 
+   // STUB(port): sem registro nem propriedades até a camada 4
+   public static Modifier getModifierFromName(String key) {
+      return null;
+   }
+
+   public String getName() {
+      return this.delegate.name();
+   }
+
+   public java.util.Map<com.fiskmods.heroes.common.hero.power.PowerProperty, Object> getProperties() {
+      return java.util.Map.of();
+   }
+
+   public void init(com.fiskmods.heroes.common.hero.power.ModifierEntry entry) {
+   }
+
+   public void onUpdate(LivingEntity entity, com.fiskmods.heroes.common.hero.Hero hero, com.fiskmods.heroes.common.hero.power.ModifierEntry modifier, com.fiskmods.heroes.util.Phase phase, boolean enabled) {
+   }
+
    public boolean isActive(LivingEntity entity) {
       return true;
    }

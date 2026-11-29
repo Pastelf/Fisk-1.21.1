@@ -2,6 +2,8 @@ package com.fiskmods.heroes.pack;
 
 import com.fiskmods.heroes.common.data.IDynamic;
 import com.fiskmods.heroes.common.data.var.DataVar;
+import com.fiskmods.heroes.common.hero.power.Power;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.TreeMap;
@@ -9,9 +11,10 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * Tudo o que um reload de heropacks junta antes de injetar nos registros.
- * STUB(port): por enquanto só as DataVars dinâmicas; heróis, poderes e o resto entram na camada 6.
+ * STUB(port): por enquanto só os poderes e as DataVars dinâmicas; heróis, poderes e o resto entram na camada 6.
  */
 public class ReloadContainer {
+   public final Map<ResourceLocation, Power> powers = new HashMap<>();
    public final Map<String, DataVar> dataVars = new TreeMap<>();
 
    public void processDataVars(Map<?, ?> map, String domain) {

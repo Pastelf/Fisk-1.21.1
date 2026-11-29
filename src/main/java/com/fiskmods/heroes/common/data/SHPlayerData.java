@@ -24,6 +24,7 @@ public class SHPlayerData implements INBTSerializable<CompoundTag> {
    public static final String IDENTIFIER = "FiskHeroesPlayer";
    public DataContainer dataContainer = new DataContainer(DataSyncer.PLAYER);
    public HeroIteration wornSuit;
+   public int rapidWebs;
    public Player player;
 
    public SHPlayerData(IAttachmentHolder holder) {

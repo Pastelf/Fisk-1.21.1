@@ -65,6 +65,10 @@ public class Hero extends FiskRegistryEntry<Hero> {
       return false;
    }
 
+   public Object modifyRuleValue(LivingEntity entity, com.fiskmods.heroes.common.config.Rule<?> rule, Object value) {
+      return value;
+   }
+
    public boolean isModifierEnabled(LivingEntity entity, ModifierEntry modifier) {
       return false;
    }

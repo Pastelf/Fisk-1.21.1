@@ -7,6 +7,7 @@ public class HeroIteration {
    public final Hero hero;
    public final String key;
    public final boolean disableMask;
+   public final String soundProfile = null;
 
    public HeroIteration(Hero hero, String key) {
       this.hero = hero;

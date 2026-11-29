@@ -8,7 +8,6 @@ import com.fiskmods.heroes.common.component.SHDataComponents;
 import com.fiskmods.heroes.common.config.SHConfig;
 import com.fiskmods.heroes.common.container.SHMenus;
 import com.fiskmods.heroes.common.data.var.DataEventHandler;
-import com.fiskmods.heroes.common.data.var.DataVar;
 import com.fiskmods.heroes.common.event.CommonEntityHandler;
 import com.fiskmods.heroes.common.event.CommonEventHandler;
 import com.fiskmods.heroes.common.proxy.CommonProxy;
@@ -65,9 +64,8 @@ public class FiskHeroes {
 
         modBus.addListener(SHNetworkManager::register);
 
-        // Sistema de DataVars: registra as variáveis de Vars (a ordem define os IDs de rede) e os adaptadores do SaveHelper
-        DataVar.init();
-        proxy.registerAdapters();
+        // Regras, DataVars (a ordem de Vars define os IDs de rede), efeitos de status e adaptadores do SaveHelper
+        proxy.preInit();
         NeoForge.EVENT_BUS.register(DataEventHandler.INSTANCE);
         NeoForge.EVENT_BUS.register(CommonEntityHandler.INSTANCE);
         NeoForge.EVENT_BUS.register(CommonEventHandler.INSTANCE);

@@ -1,12 +1,18 @@
 package com.fiskmods.heroes.common.proxy;
 
 import com.fiskmods.heroes.client.animation.AnimationState;
+import com.fiskmods.heroes.client.pack.json.sound.SoundDispatcher;
 import com.fiskmods.heroes.common.DimensionalCoords;
+import com.fiskmods.heroes.common.config.Rule;
+import com.fiskmods.heroes.common.data.effect.StatEffect;
+import com.fiskmods.heroes.common.data.var.DataVar;
 import com.fiskmods.heroes.common.data.type.CooldownContainer;
 import com.fiskmods.heroes.common.data.type.WallCrawling;
 import com.fiskmods.heroes.common.quiver.Quiver;
 import com.fiskmods.heroes.util.SaveHelper;
 import io.netty.buffer.ByteBuf;
+import java.util.Map;
+import java.util.Set;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
@@ -15,6 +21,15 @@ import net.minecraft.world.entity.player.Player;
  * STUB(port): só o que o núcleo já usa (jogador do cliente, render tick e adaptadores do SaveHelper).
  */
 public class CommonProxy {
+   /** Ordem do original: regras, DataVars, (modifiers), efeitos de status; depois os adaptadores. */
+   public void preInit() {
+      Rule.init();
+      DataVar.init();
+      // STUB(port): Modifier.register() entra na camada 4
+      StatEffect.register();
+      this.registerAdapters();
+   }
+
    public void registerAdapters() {
       SaveHelper.registerAdapter(AnimationState.class, new AnimationState.Adapter());
       SaveHelper.registerAdapter(CooldownContainer.class, new CooldownContainer.Adapter());
@@ -24,6 +39,10 @@ public class CommonProxy {
       );
       // STUB(port): adaptador de Hero (por nome) volta com o Hero completo (camada 5)
       SaveHelper.registerAdapter(Quiver.class, SaveHelper.ISaveAdapter.create(SaveHelper.ISaveAdapter.asLong(Quiver::new), t -> new Quiver(t.readLong())));
+   }
+
+   public SoundDispatcher createSoundDispatcher(Map<String, Set<String>> map) {
+      return new SoundDispatcher().load(map);
    }
 
    public Player getPlayer() {

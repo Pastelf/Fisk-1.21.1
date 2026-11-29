@@ -1,6 +1,8 @@
 package com.fiskmods.heroes.util;
 
 import com.fiskmods.heroes.client.pack.json.sound.SoundTrigger;
+import com.fiskmods.heroes.common.data.effect.StatEffect;
+import com.fiskmods.heroes.common.data.effect.StatusEffect;
 import com.fiskmods.heroes.common.data.var.DataVar;
 import com.fiskmods.heroes.common.data.var.Vars;
 import com.fiskmods.heroes.common.hero.Hero;
@@ -57,7 +59,6 @@ public class SHHelper {
    }
 
    public static boolean shouldStayInvisible(LivingEntity entity) {
-      // STUB(port): falta StatusEffect.has(entity, StatEffect.STEALTH)
-      return entity.hasEffect(MobEffects.INVISIBILITY) || Vars.INVISIBLE.get(entity) || Vars.SHADOWFORM.get(entity);
+      return entity.hasEffect(MobEffects.INVISIBILITY) || StatusEffect.has(entity, StatEffect.STEALTH) || Vars.INVISIBLE.get(entity) || Vars.SHADOWFORM.get(entity);
    }
 }

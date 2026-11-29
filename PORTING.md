@@ -28,7 +28,7 @@ Legenda: [x] feito · [~] em andamento · [ ] a fazer
 - [x] Tabela transformer → evento / atributo / Mixin (seção abaixo)
 - [x] Levantamento da API de JS (seção abaixo)
 - [x] Reescrever à mão os 2 métodos que não decompilaram (`FiskServerUtils.cycle`, `SaveHelper.toBytes`), a partir do bytecode
-- [ ] Corrigir artefatos do decompilador conforme aparecerem (corrigidos: `fsk/Script.java`; casts `(T)` e boxing em `DataVar`/`DataVarInterp`; `this(null)` ambíguo em `DataVar`)
+- [ ] Corrigir artefatos do decompilador conforme aparecerem (corrigidos: `fsk/Script.java`; casts `(T)` e boxing em `DataVar`/`DataVarInterp`/`Rule`; `this(null)` ambíguo em `DataVar`; precedência de cast nas contas do `Rule`)
 - [ ] Isolar as 31 referências do núcleo ao FiskTag (fazer stubs ou cortar)
 
 ### Fase 2: esqueleto
@@ -55,7 +55,10 @@ O núcleo do original é muito entrelaçado (a classe `Hero` puxa, direta ou ind
    - `Vars` depende de `Modifier`, `Hero`, `HeroIteration`, `ModifierEntry`, `SHHelper`, `SHPredicates` etc., então essas classes entraram como stubs (`// STUB(port):`) e são completadas nas camadas seguintes. `AnimationState`, `Quiver` e `WallCrawling` também são versões mínimas.
    - A dimensão do `DimensionalCoords` virou `ResourceKey<Level>` (era `int`).
    - O lado servidor do `MessageData.Sync` só aceita variáveis da entidade do próprio jogador (o original aceitava qualquer id).
-3. [ ] Propriedades de poder (`PowerProperty*`, `PropertyGetter`, `power/prop`) + `Power`, `ModifierEntry`, `PowerHud`, `PowerRegistry`
+3. [x] Propriedades de poder (`PowerProperty*`, `PropertyGetter`, os 14 tipos de `power/prop`, `JsonType`) + `Power`, `ModifierEntry`, `PowerHud`, `PowerRegistry`, `PowerContainer`. Junto vieram os tipos que as propriedades leem: `Rule`/`RuleSet` (regras), `DamageProfile` + `DamageType` + as 9 `DamageProperty`, `EquipmentSet`/`Equipment` + subclasses, `SpellSet`/`Spell` + os 6 feitiços, `Shield`/`Coverage`, `EffectContainer`/`StatEffect`/`StatusEffect` e o `SoundDispatcher` (só leitura). Teste `PowerPropertiesTest`: em cada um dos 97 poderes, toda propriedade de modifier existe e é lida sem aviso.
+   - Comportamento (aplicar dano, lançar feitiço, disparar projétil, tocar som) ficou como `// STUB(port)`, com a parte de dados completa. Fábricas de projéteis dos equipamentos são `null` até as entidades existirem.
+   - IDs numéricos de efeitos nos heropacks são os do 1.7.10 (`EffectRegistry.getLegacy`); internamente vira o ID do registro da 1.21. Nomes de efeito agora aceitam qualquer efeito registrado.
+   - `DamageType` vanilla (explosão, fogo, mágico, cacto) usa as tags de `DamageType` da 1.21.
 4. [ ] `Modifier` (base) + `ModifierRegistry`: registrar os 60 modifiers com as propriedades deles. O comportamento de cada modifier (tick, dano, voo...) é portado depois, um por um, nas Fases 4 e 5
 5. [ ] `Hero`, `HeroIteration`, `Tier`, `JSHero` (o builder que os scripts recebem em `init(hero)`), `HeroRegistry`
 6. [ ] Carregamento: `ReloadContainer`, `ExternalFile(Map)`, `PackLoader`, os loaders (`HeroPackHeroLoader`, `HeroPackObjectLoader`, `HeroPackExtLoader`), `HeroPack`/`HeroPackInfo` lendo do jar do mod e da pasta `fiskheroes/`. Fica pra depois: marketplace, download de sons e sync de heropacks com o servidor
