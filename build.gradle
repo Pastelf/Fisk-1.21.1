@@ -53,9 +53,26 @@ neoForge {
 
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
+repositories {
+    mavenCentral()
+}
+
 dependencies {
-    // Fase 3: motor de JavaScript para os heropacks (o Java 21 não traz mais o Nashorn)
-    // jarJar(implementation('org.openjdk.nashorn:nashorn-core')) { version { strictly '[15.4,16)'; prefer '15.4' } }
+    // Motor de JavaScript dos heropacks (o Java 21 não traz mais o Nashorn).
+    // O ASM de que o Nashorn depende já vem com o NeoForge, então só o nashorn-core vai embutido.
+    jarJar(implementation('org.openjdk.nashorn:nashorn-core')) {
+        version {
+            strictly '[15.4,16)'
+            prefer '15.4'
+        }
+    }
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
 }
 
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {

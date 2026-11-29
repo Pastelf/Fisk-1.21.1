@@ -16,6 +16,7 @@ bin/
 
 # Referência local do código original (não versionar)
 reference/
+reference
 
 # Sistema
 .DS_Store

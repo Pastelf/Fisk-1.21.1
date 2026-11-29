@@ -8,7 +8,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * e a parte "synced" era enviada aos clientes por pacote. Na 1.21:
  * <ul>
  *   <li>SERVER: fica salvo por mundo e é sincronizado com os clientes automaticamente (substitui o SyncedConfig);</li>
- *   <li>CLIENT: opções visuais e de HUD.</li>
+ *   <li>CLIENT: opções visuais e de HUD;</li>
+ *   <li>STARTUP: lido logo na inicialização (flags do motor de JavaScript).</li>
  * </ul>
  * Saíram: os IDs de encantamento (registros não usam mais IDs numéricos), as raridades de geração de mundo
  * (viram JSON de worldgen em data/fiskheroes/worldgen) e a lista "Unphasable Blocks", que virou a tag de blocos
@@ -19,6 +20,8 @@ public final class SHConfig {
     public static final ModConfigSpec SERVER_SPEC;
     public static final Client CLIENT;
     public static final ModConfigSpec CLIENT_SPEC;
+    public static final Startup STARTUP;
+    public static final ModConfigSpec STARTUP_SPEC;
 
     static {
         ModConfigSpec.Builder server = new ModConfigSpec.Builder();
@@ -28,25 +31,42 @@ public final class SHConfig {
         ModConfigSpec.Builder client = new ModConfigSpec.Builder();
         CLIENT = new Client(client);
         CLIENT_SPEC = client.build();
+
+        ModConfigSpec.Builder startup = new ModConfigSpec.Builder();
+        STARTUP = new Startup(startup);
+        STARTUP_SPEC = startup.build();
     }
 
     private SHConfig() {
     }
 
+    /** Valor seguro mesmo fora do jogo (ex.: testes), quando a config ainda não foi carregada. */
+    public static boolean jsOptimisticTypes() {
+        return STARTUP_SPEC.isLoaded() && STARTUP.jsOptimisticTypes.get();
+    }
+
+    /** Opções lidas antes do mundo carregar e que exigem reiniciar o jogo. */
+    public static final class Startup {
+        public final ModConfigSpec.BooleanValue jsOptimisticTypes;
+
+        Startup(ModConfigSpec.Builder b) {
+            b.push("general");
+            jsOptimisticTypes = b.comment("Whether or not the \"optimistic-types\" flag should be enabled for the JavaScript Nashorn engine.",
+                            "Disabling it may or may not improve load times, possibly at a cost of overall performance.")
+                    .translation("fiskheroes.configuration.jsOptimisticTypes")
+                    .define("jsOptimisticTypes", false);
+            b.pop();
+        }
+    }
+
     public static final class Server {
         public final ModConfigSpec.IntValue qrSpread;
-        public final ModConfigSpec.BooleanValue jsOptimisticTypes;
 
         Server(ModConfigSpec.Builder b) {
             b.push("general");
             qrSpread = b.comment("How large of an area will players be spread out over when they first enter the Quantum Realm? (Values are entered in blocks.)")
                     .translation("fiskheroes.configuration.qrSpread")
                     .defineInRange("qrSpread", 8000, -30000000, 30000000);
-            jsOptimisticTypes = b.comment("Whether or not the \"optimistic-types\" flag should be enabled for the JavaScript Nashorn engine.",
-                            "Disabling it may or may not improve load times, possibly at a cost of overall performance.")
-                    .translation("fiskheroes.configuration.jsOptimisticTypes")
-                    .gameRestart()
-                    .define("jsOptimisticTypes", false);
             b.pop();
         }
     }

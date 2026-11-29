@@ -13,6 +13,8 @@ import com.fiskmods.heroes.common.item.ModItems;
 import com.fiskmods.heroes.common.network.SHNetworkManager;
 import com.fiskmods.heroes.common.potion.SHPotions;
 import com.fiskmods.heroes.common.tileentity.SHBlockEntities;
+import com.fiskmods.heroes.pack.js.JSEngineOptions;
+import com.fiskmods.heroes.pack.js.JSScript;
 import com.mojang.logging.LogUtils;
 import java.time.LocalDate;
 import java.time.Month;
@@ -21,6 +23,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import org.slf4j.Logger;
 
 /**
@@ -53,9 +56,25 @@ public class FiskHeroes {
         SHCreativeTabs.REGISTER.register(modBus);
 
         modBus.addListener(SHNetworkManager::register);
+        modBus.addListener(FiskHeroes::commonSetup);
 
         container.registerConfig(ModConfig.Type.SERVER, SHConfig.SERVER_SPEC);
         container.registerConfig(ModConfig.Type.CLIENT, SHConfig.CLIENT_SPEC);
+        container.registerConfig(ModConfig.Type.STARTUP, SHConfig.STARTUP_SPEC);
+        JSEngineOptions.optimisticTypes = SHConfig.jsOptimisticTypes(); // STARTUP já está carregada aqui
+    }
+
+    private static void commonSetup(FMLCommonSetupEvent event) {
+        event.enqueueWork(() -> {
+            // Verificação do motor de JavaScript: se isto falhar, nenhum heropack vai carregar.
+            try {
+                Object result = JSScript.compile("function check() { return [1, 2, 3].map(x => x * 2).join(','); }")
+                        .requireBindings().evalAndInvoke("check");
+                LOGGER.info("Nashorn OK ({})", result);
+            } catch (Exception e) {
+                LOGGER.error("O motor de JavaScript (Nashorn) não iniciou; os heropacks não vão carregar", e);
+            }
+        });
     }
 
     public static ResourceLocation id(String path) {

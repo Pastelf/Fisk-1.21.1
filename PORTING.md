@@ -28,20 +28,21 @@ Legenda: [x] feito · [~] em andamento · [ ] a fazer
 - [x] Tabela transformer → evento / atributo / Mixin (seção abaixo)
 - [x] Levantamento da API de JS (seção abaixo)
 - [ ] Reescrever à mão os 2 métodos que não decompilaram (`FiskServerUtils`, `SaveHelper`)
+- [ ] Corrigir artefatos do decompilador conforme aparecerem (1 corrigido em `fsk/Script.java`)
 - [ ] Isolar as 31 referências do núcleo ao FiskTag (fazer stubs ou cortar)
 
 ### Fase 2: esqueleto
 - [x] Projeto ModDevGradle (NeoForge 21.1.268) e `neoforge.mods.toml` com créditos — compila (`gradlew build`)
 - [x] Registros com `DeferredRegister`: itens, blocos, entidades, block entities, sons, menus, partículas, efeitos, data components e as 7 abas criativas (ícones provisórios)
-- [x] Config com `ModConfigSpec`: SERVER (qrSpread, jsOptimisticTypes; sincroniza sozinho) e CLIENT (HUD, teclas, milhas...). Lista "Unphasable Blocks" virou a tag `#fiskheroes:unphasable`
+- [x] Config com `ModConfigSpec`: SERVER (qrSpread; sincroniza sozinho), STARTUP (jsOptimisticTypes) e CLIENT (HUD, teclas, milhas...). Lista "Unphasable Blocks" virou a tag `#fiskheroes:unphasable`
 - [~] Rede: estrutura pronta (`SHNetworkManager` + `SyncEntityDataPayload` como modelo); faltam as 50 mensagens
 - [~] Data Attachments `player_data` (copiado na morte) e `entity_data` criados; as DataVars entram na Fase 3
 - [x] `fiskheroes.mixins.json` configurado (vazio, pacote `com.fiskmods.heroes.mixin`)
 
 ### Fase 3: sistema de heróis
-- [ ] Nashorn standalone (`org.openjdk.nashorn:nashorn-core`) via jarJar
-- [ ] Linguagem de animação `.fsk` (`com.fiskmods.fsk`)
-- [ ] Loader de heropacks (`pack/`), internos e externos, com reload listeners
+- [x] Nashorn standalone (`org.openjdk.nashorn:nashorn-core` 15.4) via jarJar; `JSExecutor`/`JSScript` portados. Testes: os 235 scripts JS do mod compilam, arrow functions convertidas e `--no-java` bloqueando acesso a Java. Falta confirmar no jogo (log "Nashorn OK")
+- [x] Linguagem de animação `.fsk` (`com.fiskmods.fsk`) portada; teste compila e executa as 74 animações
+- [~] Conteúdo dos heropacks copiado (`data/`, `events/`, `renderers/`, `models/mesh`, `models/animations`); falta o loader (`pack/`), internos e externos, com reload listeners
 - [ ] Registro de heróis, `Power`, 60 modifiers, power properties
 - [ ] Trajes: NBT vira data components
 - [ ] Teclas de poder (`interaction/key`, 29 classes): KeyMappings + payloads
