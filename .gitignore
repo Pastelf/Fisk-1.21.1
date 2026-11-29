@@ -1,0 +1,22 @@
+# Gradle / IDE
+.gradle/
+build/
+out/
+run/
+runs/
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+bin/
+.settings/
+.classpath
+.project
+
+# Referência local do código original (não versionar)
+reference/
+
+# Sistema
+.DS_Store
+Thumbs.db

@@ -1,0 +1,190 @@
+# Fisk's Superheroes: port 1.7.10 → NeoForge 1.21.1
+
+Mod original: **Fisk's Superheroes 2.4.0** (1.7.10), por FiskFille.
+Port feito por Pedro Morales Assef, com permissão escrita do autor. Os créditos ficam na página do CurseForge.
+
+- **Nome:** Fisk's Superheroes, igual ao original
+- **Modid:** `fiskheroes`, igual ao original, para manter a compatibilidade com os heropacks
+- **Alvo:** Minecraft 1.21.1, NeoForge 21.1.x, Java 21
+- **Escopo:** só o núcleo. O BookAPI vem logo depois. FiskTag e Gameboii ficam fora por enquanto.
+
+---
+
+## Checklist
+
+Legenda: [x] feito · [~] em andamento · [ ] a fazer
+
+### Fase 0: preparação
+- [x] Permissão escrita do Fisk, incluindo distribuição
+- [x] Definir os créditos (página do CurseForge)
+- [x] Definir o nome (igual ao original) e o modid (`fiskheroes`)
+- [x] Obter o código (decompilado com Vineflower e remapeado com MCP stable_12)
+- [x] Definir o escopo
+- [ ] Ambiente: JDK 21 ✅, IntelliJ, projeto ModDevGradle ✅ (Parchment opcional, desligado no build.gradle)
+- [x] Repositório Git privado (Pastelf/Fisk-1.21.1)
+
+### Fase 1: mapeamento
+- [x] Inventário por sistema (seção abaixo)
+- [x] Tabela transformer → evento / atributo / Mixin (seção abaixo)
+- [x] Levantamento da API de JS (seção abaixo)
+- [ ] Reescrever à mão os 2 métodos que não decompilaram (`FiskServerUtils`, `SaveHelper`)
+- [ ] Isolar as 31 referências do núcleo ao FiskTag (fazer stubs ou cortar)
+
+### Fase 2: esqueleto
+- [x] Projeto ModDevGradle (NeoForge 21.1.268) e `neoforge.mods.toml` com créditos — compila (`gradlew build`)
+- [x] Registros com `DeferredRegister`: itens, blocos, entidades, block entities, sons, menus, partículas, efeitos, data components e as 7 abas criativas (ícones provisórios)
+- [x] Config com `ModConfigSpec`: SERVER (qrSpread, jsOptimisticTypes; sincroniza sozinho) e CLIENT (HUD, teclas, milhas...). Lista "Unphasable Blocks" virou a tag `#fiskheroes:unphasable`
+- [~] Rede: estrutura pronta (`SHNetworkManager` + `SyncEntityDataPayload` como modelo); faltam as 50 mensagens
+- [~] Data Attachments `player_data` (copiado na morte) e `entity_data` criados; as DataVars entram na Fase 3
+- [x] `fiskheroes.mixins.json` configurado (vazio, pacote `com.fiskmods.heroes.mixin`)
+
+### Fase 3: sistema de heróis
+- [ ] Nashorn standalone (`org.openjdk.nashorn:nashorn-core`) via jarJar
+- [ ] Linguagem de animação `.fsk` (`com.fiskmods.fsk`)
+- [ ] Loader de heropacks (`pack/`), internos e externos, com reload listeners
+- [ ] Registro de heróis, `Power`, 60 modifiers, power properties
+- [ ] Trajes: NBT vira data components
+- [ ] Teclas de poder (`interaction/key`, 29 classes): KeyMappings + payloads
+
+### Fase 4: primeiro marco jogável
+- [ ] Um herói completo funcionando (Flash: supervelocidade + traje renderizado)
+
+### Fase 5: renderização
+- [ ] Traje no player (PlayerRenderer / HumanoidModel)
+- [ ] Animações `.fsk` aplicadas no modelo
+- [ ] Efeitos de render via JS (`client/render/hero/effect`)
+- [ ] Partículas (34 classes) → `ParticleType` + providers
+- [ ] Shaders → core shaders / `RenderType`
+- [ ] HUD → `RegisterGuiLayersEvent`
+- [ ] Modelos de itens/armas (31 classes, cerca de 7 mil linhas) e modelos `.tbl` (Techne)
+
+### Fase 6: conteúdo
+- [ ] Blocos (45) e tile entities (17) → `BlockEntity`; blockstates, loot tables e receitas em JSON
+- [ ] GUIs (29) e containers (18) → `Menu`/`Screen`, incluindo o fabricator
+- [ ] Receitas customizadas (15) → `RecipeType`/`RecipeSerializer`
+- [ ] Projéteis (28), flechas (26), armas (25)
+- [ ] Poções → `MobEffect`; spells (11); comandos (8) → Brigadier
+- [ ] Assets: `sounds.json`, pastas de textura no padrão 1.21 (`.lang` → JSON já feito: en_us, zh_cn, zh_tw; chaves dos itens ainda no formato antigo)
+- [ ] Conquistas → advancements
+
+### Fase 7: compatibilidade
+- [ ] NEI (10 classes) → JEI ou EMI
+- [ ] Cortar o marketplace do Curse (API antiga) e a compat com Battlegear2
+
+### Fase 8: BookAPI
+- [ ] Portar o BookAPI (18 classes, cerca de 800 linhas) e os livros de `assets/fiskheroes/books`
+
+### Fase 9: testes e lançamento
+- [ ] Servidor dedicado (separação cliente/servidor)
+- [ ] Heropacks da comunidade
+- [ ] Junto com os mods do Lunchtime
+- [ ] Mostrar ao Fisk antes de publicar; página do CurseForge com os créditos
+
+---
+
+## Inventário
+
+| Módulo | Arquivos .java | Linhas | No port? |
+|---|---|---|---|
+| `heroes` (núcleo) | 1.588 | ~155.700 | sim |
+| `fisktag` | 190 | ~19.900 | não, por enquanto (o núcleo o referencia em 31 arquivos) |
+| `gameboii` | 75 | ~4.800 | não (o núcleo o referencia em 13 arquivos: item, rede, conquistas) |
+| `fsk` (linguagem de animação) | 14 | ~1.400 | sim, o núcleo depende dele |
+| `bookapi` | 18 | ~800 | sim, logo depois do núcleo |
+
+Assets: cerca de 1.570 texturas, 871 JSONs, 267 scripts JS, 81 animações `.fsk`, 28 modelos `.tbl` e 4 shaders.
+
+Maiores sistemas do núcleo, por linhas:
+
+| Sistema | Pacote | Linhas |
+|---|---|---|
+| Modelos de itens | `client/model/item` | 6.990 |
+| Blocos | `common/block` | 5.227 |
+| Modifiers de poder | `common/hero/modifier` | 4.621 |
+| GUIs | `client/gui` (+ `nodes`, `heropacks`) | ~8.400 |
+| Projéteis + flechas | `common/entity/projectile`, `arrow` | ~6.950 |
+| Heropacks + API JS | `pack`, `pack/accessor` | ~8.050 |
+| Coremod | `asm` | ~4.700 |
+| Rede | `common/network` | 3.184 |
+| Itens + armas | `common/item`, `item/weapon` | ~5.400 |
+
+---
+
+## Coremod: o que cada transformer vira
+
+Legenda: **A** = atributo nativo da 1.21; **E** = evento do NeoForge; **M** = Mixin; **X** = cortar
+
+A 1.21 trouxe atributos que resolvem vários hacks do original sem Mixin nenhum: `minecraft:scale`, `gravity`, `step_height`, `entity_interaction_range`, `block_interaction_range`, `safe_fall_distance` e `jump_strength`. O controle de tick rate também agora é nativo, via `ServerTickRateManager`.
+
+| Original | O que faz | 1.21.1 | Como |
+|---|---|---|---|
+| `getModifiedEntityScale`, `getStrengthScale` (Entity, OtherPlayerMP) | Tamanho (Homem-Formiga, Átomo) | **A** | `Attributes.SCALE` |
+| `getEntityGravity`, `applyEntityGravity` (Entity, Arrow, Throwable, Gravity) | Gravidade custom | **A** + **M** | `Attributes.GRAVITY` nos vivos; Mixin em `Entity.getGravity()` nos projéteis |
+| `getStepDistance` | Altura do passo | **A** | `Attributes.STEP_HEIGHT` |
+| `getReachDistanceSq` (NetHandlerPlayServer) | Alcance | **A** | `ENTITY_INTERACTION_RANGE` |
+| `TickrateHandler` (MinecraftServer.run) | Câmera lenta / tick rate | **E** | `ServerTickRateManager` |
+| `attackEntityFrom` (EntityPlayer) | Dano de soco com força | **E** | `LivingIncomingDamageEvent` / `AttackEntityEvent` |
+| `getClosestVulnerablePlayer` (World) | Mobs ignorando invisíveis | **E** | `LivingEvent.LivingVisibilityEvent` |
+| `targetableEntitiesWithinAABB` (NearestAttackableAI) | Escolha de alvo | **E** | `LivingChangeTargetEvent` |
+| `getHealRate` (FoodStats) | Fator de cura | **E**/**M** | `LivingHealEvent` ou Mixin em `FoodData.tick` |
+| `onEntityRemoved` | Limpeza | **E** | `EntityLeaveLevelEvent` |
+| `getDrawbackTime` (ItemBow) | Arco mais rápido | **E** | `ArrowLooseEvent` |
+| `getBowIconTime` | Animação do arco | **E** | `ItemProperties` (pull) |
+| `onClientTick`, `onRenderTick` | Ticks do cliente | **E** | `ClientTickEvent`, `RenderFrameEvent` |
+| `getFOVMultiplier` (PlayerSP) | FOV com supervelocidade | **E** | `ComputeFovModifierEvent` |
+| `updatePlayerMovementInput`, `disableSprinting` | Controle de movimento | **E** | `MovementInputUpdateEvent` |
+| `orientCameraPre/Post`, `setupCameraTransform` | Câmera (voo, tamanho) | **E** + **M** | `ViewportEvent.ComputeCameraAngles` + Mixin em `Camera.setup` |
+| `getViewBobbing`, `getDistanceWalked` | Balanço da câmera | **M** | `GameRenderer.bobView` |
+| `getNightVision*`, `updateLightmap` | Visão noturna dos trajes | **M** | `GameRenderer.getNightVisionScale`, `LightTexture` |
+| `disableLeftClick`, `getRightClickDelay`, `get*ClickKey`, `onPickBlock` | Cliques remapeados para poderes | **E** | `InputEvent.InteractionKeyMappingTriggered` |
+| `disableBlockDestruction` (PlayerControllerMP) | Não quebrar blocos | **E** | `PlayerInteractEvent.LeftClickBlock` |
+| `applyPlayerRenderTranslation`, `rotateCorpse`, `renderLivingAt` (RenderPlayer) | Pose de voo / rotação | **M** | `LivingEntityRenderer.setupRotations` |
+| `ModelBiped.render/setRotationAngles` | Animações do herói | **M** | `HumanoidModel.setupAnim` (TAIL) |
+| `RenderBiped/RendererLivingEntity.doRender` | Render do traje | **E** | `RenderLivingEvent` / `RenderPlayerEvent` + `RenderLayer` |
+| `renderFirstPersonArm(Post)` | Braço em 1ª pessoa | **E** | `RenderArmEvent` |
+| `getFPSwingProgress`, `getFPHeldItem`, `renderItemInFirstPerson` | Item em 1ª pessoa | **E**/**M** | `RenderHandEvent` + Mixin em `ItemInHandRenderer` |
+| `getCurrentItem` (InventoryPlayer) | Arma "invocada" na mão | **M** | `Inventory.getSelected` |
+| `getArmSwingAnimationEnd` | Velocidade do soco | **M** | `LivingEntity.getCurrentSwingDuration` |
+| `noClipCollide`, `getCollidingBoundingBoxes`, `moveEntityStepDown` (Entity.moveEntity) | Atravessar paredes (phasing) | **M** | `Entity.collide` / `noPhysics` |
+| Colisão de líquido, folhas, cama, painel, cerca, bloco (`add*CollisionBoxes`) | Correr na água, atravessar blocos | **M** | `BlockBehaviour.getCollisionShape` com `EntityCollisionContext` |
+| `moveEntityWithHeading` (EntityLivingBase) | Física de voo | **M** | `LivingEntity.travel` |
+| `updatePotionEffects`, `getPotionParticleName/Scale` | Partículas de efeito | **M** | `LivingEntity.tickEffects` |
+| `shouldProduceSprintParticles`, `hasStepParticles`, `playStepSound` | Partículas e som de passo | **M** | `Entity.canSpawnSprintParticle`, `playStepSound` |
+| Pressure plate / button (`getPlateState`, `isButtonPressed`…) | Acionamento por projéteis/heróis | **M** | `BasePressurePlateBlock`, `ButtonBlock` |
+| `getIndirectPowerLevelTo`, `isBlockIndirectlyGettingPowered` | Redstone por poderes | **M** | `Level.getSignal` |
+| `skipSetBlock`, `replaceSetBlock`, `skipWeatherTick` (World) | Proteção de blocos / clima | **M** | `Level.setBlock`, `ServerLevel.advanceWeatherCycle` |
+| `getEntityTrackingRange` (EntityTracker) | Alcance de rastreio | **M** | `ChunkMap` / `EntityType` |
+| `getBrightnessY`, `getSkyBlockTypeBrightness` (Entity, ChunkCache, World) | Brilho de entidades luminosas | **M** | `EntityRenderer.getBlockLightLevel` |
+| `getShadowHeight` | Sombra com escala | **X** | A escala nativa já resolve |
+| `getInventoryPlayer*` (GuiInventory) | Player escalado no inventário | **X** | O vanilla 1.21 já trata a escala |
+| `getSoundRange`, `SoundManager.playSound` | Alcance de sons | **M** | `SoundEngine` / `PlaySoundEvent` |
+| `EffectRenderer` (partículas) | Camadas de partícula próprias | **E** | `ParticleRenderType` customizado |
+| `handleCreativeTabScroll` (GuiContainerCreative) | Scroll das abas | **X** | O sistema de abas da 1.21 é outro |
+| `readFromNBT` (ItemStack) | Conversão de itens antigos | **X** | Não há migração de mundos 1.7.10 |
+| `CTBowRenderer` (Battlegear2) | Compat | **X** | — |
+
+Resumo: 4 casos resolvidos com atributos nativos, cerca de 18 com eventos, cerca de 17 com Mixins (mais alguns híbridos evento + Mixin) e 5 cortados.
+
+---
+
+## API de JS (contrato a preservar)
+
+Os scripts dos heróis veem estas classes (`pack/accessor`), com cerca de 490 métodos públicos no total. Manter os mesmos nomes e assinaturas é o que deixa os 267 scripts e os heropacks da comunidade funcionando sem alteração.
+
+| Classe | Métodos | Classe | Métodos |
+|---|---|---|---|
+| JSEntity | 70 | JSControlPoint | 12 |
+| JSEntityLiving | 65 | JSSound | 11 |
+| JSEntityGeneric | 39 | JSQuiver | 11 |
+| JSDataManager | 31 | JSBlock | 11 |
+| JSVector3 | 27 | JSNBTList | 10 |
+| JSNBT | 22 | JSDisplayEntity | 10 |
+| JSItem | 22 | JSTentacle | 9 |
+| JSWorld | 17 | JSShadowDome | 9 |
+| JSVector2 | 17 | PackLoader | 8 |
+| JSPlayer | 17 | JSTeam, JSRule, JSLocation, JSCoords | 8 cada |
+| JSDamageSource | 17 | demais (Modifier, Tameable, Sheep…) | 4–7 |
+
+Atenção especial a `JSNBT`/`JSNBTList`: os scripts esperam NBT, mas na 1.21 os itens usam data components. Os itens vão precisar de um componente "custom data" que finja ser NBT para os scripts.
+
+`JSRule` e `JSTeam` têm ligação com o FiskTag e precisam de stubs.

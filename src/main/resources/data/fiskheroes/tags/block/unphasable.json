@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:bedrock",
+    { "id": "fiskheroes:eternium_stone", "required": false },
+    { "id": "fiskheroes:eternium_block", "required": false },
+    { "id": "fiskheroes:quantum_matter", "required": false },
+    { "id": "fiskheroes:unstable_quantum_matter", "required": false },
+    { "id": "fiskheroes:density_anomaly", "required": false },
+    { "id": "fiskheroes:tutrite_ore", "required": false },
+    { "id": "fiskheroes:quantum_matter_bricks", "required": false },
+    { "id": "fiskheroes:quantum_matter_brick_stairs", "required": false },
+    { "id": "fiskheroes:quantum_matter_brick_slab", "required": false },
+    { "id": "fiskheroes:unstable_quantum_matter_bricks", "required": false }
+  ]
+}
