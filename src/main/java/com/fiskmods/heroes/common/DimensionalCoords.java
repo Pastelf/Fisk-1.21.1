@@ -148,4 +148,25 @@ public class DimensionalCoords implements SaveHelper.ISerializableObject<Dimensi
       buf.writeInt(this.posZ);
       Utf8String.write(buf, this.dimension.location().toString(), 32767);
    }
+
+   /**
+    * Port: os scripts dos heropacks ainda falam no id numérico da 1.7.10 (0 = mundo normal, -1 = Nether, 1 = End).
+    * Dimensões sem id antigo (as do próprio mod entram na Fase 6) dão 0.
+    */
+   public static int getLegacyId(ResourceKey<Level> dim) {
+      if (dim == Level.NETHER) {
+         return -1;
+      } else if (dim == Level.END) {
+         return 1;
+      }
+      return 0;
+   }
+
+   public static ResourceKey<Level> fromLegacyId(int id) {
+      return switch (id) {
+         case -1 -> Level.NETHER;
+         case 1 -> Level.END;
+         default -> Level.OVERWORLD;
+      };
+   }
 }

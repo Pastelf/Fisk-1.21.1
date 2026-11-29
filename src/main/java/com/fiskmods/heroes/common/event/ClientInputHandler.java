@@ -9,6 +9,7 @@ import com.fiskmods.heroes.common.hero.Hero;
 import com.fiskmods.heroes.common.hero.HeroIteration;
 import com.fiskmods.heroes.common.hero.HeroTracker;
 import com.fiskmods.heroes.common.interaction.InteractionType;
+import com.fiskmods.heroes.util.SHClientUtils;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
@@ -67,6 +68,16 @@ public enum ClientInputHandler {
             Vars.AIMING.set(player, iter.hero.isKeyPressed(player, "AIM")).sync();
          }
          // STUB(port): comportamento ainda não portado: fim do golpe de IDualItem (onSwingEnd).
+      }
+   }
+
+   /** Port: no original era o começo do tick no ClientRenderHandler; guarda o movimento anterior de cada jogador. */
+   @SubscribeEvent
+   public void onClientTickPre(ClientTickEvent.Pre event) {
+      if (this.mc.level != null) {
+         for (Player player : this.mc.level.players()) {
+            SHClientUtils.updatePrevMotion(player);
+         }
       }
    }
 

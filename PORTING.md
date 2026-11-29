@@ -85,7 +85,15 @@ Convenções do port:
 - Cada camada termina com `gradlew build test` passando, e vira um commit.
 
 ### Fase 4: primeiro marco jogável
-- [ ] Um herói completo funcionando (Flash: supervelocidade + traje renderizado)
+- [ ] Um herói completo funcionando (Flash: supervelocidade + traje renderizado). O traje no corpo depende da renderização (Fase 5); aqui o foco é o Flash jogável.
+
+#### Ordem de trabalho da Fase 4
+1. [x] Accessors de JS (`pack/accessor`): `JSEntity`, `JSEntityGeneric`, `JSEntityLiving`, `JSPlayer` e os tipos de entidade (`AccessorType`, animal, ovelha, esqueleto, slime, domesticável...), `JSDataManager`, `JSWorld`, `JSBlock`, `JSLocation`, `JSItem`, `JSNBT`/`JSNBTList`, `JSDamageSource`, `JSTeam`, `JSPower`, mais `DisplayEntity`. Sem isso o tick e as funções dos scripts (por exemplo o `speedster_base.tick` do Flash) não rodam. Teste `ScriptCallsTest`: chama as 194 funções que os scripts dos 67 heróis registram, e confere que todo método que os scripts de dados chamam existe na API.
+   - Mudanças da 1.21 que aparecem para os scripts: ids numéricos de dimensão, efeito e encantamento continuam valendo (traduzidos pelos da 1.7.10); `getEntityName` e o nome do bioma passam a ser ids (`minecraft:zombie`, `minecraft:plains`); metadata de bloco/item é sempre 0 (o dano do item continua); o NBT do item é o componente `minecraft:custom_data`.
+   - Ficam como `// STUB(port)`: `hurt`/`hurtByAttacker` (dano, camada 3), aljava e tipos de flecha, armas (`isGun`, `isRifle`...), estruturas do mod, sons em movimento (`JSSound`), tentáculo, cúpula de sombra e cacto (entidades da Fase 6) e o FiskTag (`JSControlPoint`, pontos de controle).
+2. [ ] Tick do traje, atributos e supervelocidade: `CommonSuitHandler.tick`, `SuitMovementHandler`, `SHAttributes`/`ArmorAttribute`/`AttributeWrapper`, `SpeedsterHelper`, `ModifierSuperSpeed`, `ModifierSlowMotion`, roda do mouse para mudar a velocidade
+3. [ ] Dano, pulo e queda (eventos do `CommonSuitHandler`), regeneração, imunidade a poções, pegar flechas
+4. [ ] Câmera lenta (tick rate), FOV com supervelocidade e o resto do que o Flash usa
 
 ### Fase 5: renderização
 - [ ] Traje no player (PlayerRenderer / HumanoidModel)

@@ -1,5 +1,8 @@
 package com.fiskmods.heroes.util;
 
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -180,5 +183,43 @@ public class FiskServerUtils {
    /** Port: javax.vecmath.Point3f não existe mais; o JOML do Minecraft ocupa o lugar. */
    public static boolean isZero(Vector3f p) {
       return p.x == 0.0F && p.y == 0.0F && p.z == 0.0F;
+   }
+
+   /**
+    * Port: o getEquipmentInSlot(int) da 1.7.10 (0 = mão, 1 = botas, 2 = calças, 3 = peitoral, 4 = capacete).
+    * Devolve ItemStack.EMPTY para slot vazio ou inválido.
+    */
+   public static ItemStack getEquipmentInSlot(LivingEntity entity, int slot) {
+      return switch (slot) {
+         case 0 -> entity.getMainHandItem();
+         case 1 -> entity.getItemBySlot(EquipmentSlot.FEET);
+         case 2 -> entity.getItemBySlot(EquipmentSlot.LEGS);
+         case 3 -> entity.getItemBySlot(EquipmentSlot.CHEST);
+         case 4 -> entity.getItemBySlot(EquipmentSlot.HEAD);
+         default -> ItemStack.EMPTY;
+      };
+   }
+
+   /** Som pelo nome ("fiskheroes:..."); se não estiver registrado, cria um evento solto com esse id. */
+   public static SoundEvent getSoundEvent(String name) {
+      ResourceLocation id = ResourceLocation.tryParse(name);
+      if (id == null) {
+         return null;
+      }
+      return BuiltInRegistries.SOUND_EVENT.getOptional(id).orElseGet(() -> SoundEvent.createVariableRangeEvent(id));
+   }
+
+   /**
+    * Port: era EntityList.getEntityString, que dava os nomes da 1.7.10 ("Zombie", "PigZombie"). Na 1.21 o nome é o
+    * id do tipo da entidade ("minecraft:zombie").
+    */
+   public static String getEntityName(Entity entity) {
+      return BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString();
+   }
+
+   /** Se o item dá dano de ataque (era o modificador attackDamage do item). */
+   public static boolean isWeapon(ItemStack stack) {
+      return stack != null && !stack.isEmpty() && stack.getAttributeModifiers().modifiers().stream()
+         .anyMatch(t -> t.attribute().is(Attributes.ATTACK_DAMAGE) && t.modifier().amount() > 0.0);
    }
 }
