@@ -47,6 +47,23 @@ Legenda: [x] feito · [~] em andamento · [ ] a fazer
 - [ ] Trajes: NBT vira data components
 - [ ] Teclas de poder (`interaction/key`, 29 classes): KeyMappings + payloads
 
+#### Ordem de trabalho da Fase 3 (por camadas de dependência)
+O núcleo do original é muito entrelaçado (a classe `Hero` puxa, direta ou indiretamente, quase 1.800 classes). Então o port vai de baixo pra cima, uma camada por vez, sempre compilando:
+
+1. [x] Utilitários e registros internos: `BackupMap`, `Navigator`, `PathJoiner`, `util/function`, `FiskRegistryEntry`, `FiskSimpleRegistry`, `FiskRegistryNumerical`, `FiskDelegate`. O `RegistrySimple` do vanilla e o `RegistryDelegate` do FML foram substituídos por implementação própria.
+2. [ ] Sistema de DataVars (`common/data/var`: `DataVar`, `Vars`, `DataContainer`, `DataSyncer`), ligado aos attachments `player_data`/`entity_data` e ao payload de sync
+3. [ ] Propriedades de poder (`PowerProperty*`, `PropertyGetter`, `power/prop`) + `Power`, `ModifierEntry`, `PowerHud`, `PowerRegistry`
+4. [ ] `Modifier` (base) + `ModifierRegistry`: registrar os 60 modifiers com as propriedades deles. O comportamento de cada modifier (tick, dano, voo...) é portado depois, um por um, nas Fases 4 e 5
+5. [ ] `Hero`, `HeroIteration`, `Tier`, `JSHero` (o builder que os scripts recebem em `init(hero)`), `HeroRegistry`
+6. [ ] Carregamento: `ReloadContainer`, `ExternalFile(Map)`, `PackLoader`, os loaders (`HeroPackHeroLoader`, `HeroPackObjectLoader`, `HeroPackExtLoader`), `HeroPack`/`HeroPackInfo` lendo do jar do mod e da pasta `fiskheroes/`. Fica pra depois: marketplace, download de sons e sync de heropacks com o servidor
+7. [ ] **Meta da fase:** um teste automático que carrega os 67 heróis e os 97 poderes do mod sem nenhum erro
+
+Convenções do port:
+- Copiar o arquivo decompilado (do `fisk_src_legivel.zip`), manter pacote e nome da classe e trocar só o necessário pelos nomes Mojang da 1.21.1.
+- Classes que ainda dependem de algo não portado ganham uma versão mínima marcada com `// STUB(port):`, pra ser completada depois.
+- Artefatos do decompilador corrigidos à mão levam um comentário curto explicando.
+- Cada camada termina com `gradlew build test` passando, e vira um commit.
+
 ### Fase 4: primeiro marco jogável
 - [ ] Um herói completo funcionando (Flash: supervelocidade + traje renderizado)
 
