@@ -23,6 +23,7 @@ Tudo o que é preciso para retomar está neste repositório; só o código origi
 - `./gradlew build test -PofflineAssets`: compila e roda os testes de unidade (rodam dentro do FML, com o mod carregado).
 - `./gradlew runGameTestServer -PofflineAssets`: sobe um mundo, roda os GameTests (`src/gametest`) e sai. Tem que terminar com "All N required tests passed".
 - `tools/`: os scripts de tradução e de stubs (ver `tools/README.md`).
+- Os GameTests rodam num servidor dedicado: nada neles (nem a assinatura de um método da classe de teste) pode carregar classes de modelo/render do cliente (`HumanoidModel`, `ModelPart`, `HeroRenderer`, o `js.load` dos renderers). O efeito no modelo se testa nos testes de unidade (que rodam como cliente); o GameTest confere os dados com um jogador de verdade.
 - Na máquina do Pedro (Windows): não há Python instalado (os scripts de `tools/` precisam dele; sem ele, editar à mão) e o git não tem nome/e-mail configurados; os commits usam `git -c user.name="Pedro Morales Assef" -c user.email="<o e-mail dos commits anteriores>"`. Copiar pastas inteiras do `reference/` para o repositório pode ser barrado pela checagem de permissões: copiar só os arquivos da camada ou pedir ao Pedro.
 
 **Convenções**
