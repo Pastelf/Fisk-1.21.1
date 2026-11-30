@@ -11,6 +11,7 @@ import com.fiskmods.heroes.client.render.SHRenderTypes;
 import com.fiskmods.heroes.client.render.hero.effect.js.EffectAccess;
 import com.fiskmods.heroes.client.render.hero.effect.js.EffectRenderState;
 import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectMetalHeat;
+import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectModel;
 import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectOverlay;
 import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectPipeline;
 import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectRenderer;
@@ -452,6 +453,83 @@ class HeroRenderersTest {
          model.rightArm.visible = false;
          renderer.renderEffects(queue, model, null, SlotType.CHESTPLATE.ordinal(), HeroRenderer.Pass.BASE);
          assertTrue(vertices.isEmpty(), "o shield desenhou com o braço escondido");
+      } finally {
+         EffectRenderState.current = null;
+         HeroEffectPipeline.pop();
+      }
+   }
+
+   /**
+    * O model: o capacete da Arraia Negra (DCEU) lê o black_manta_helmet.tbl (2 cubos) e desenha os 2 cubos na cabeça com
+    * a textura "helmet" na passada normal e "helmet_lights" na de brilho; sem a cabeça à mostra, nada.
+    */
+   @Test
+   void modelEffectRendersTheTabulaModel() throws Exception {
+      HeroIteration manta = HeroIteration.get("fiskheroes:black_manta_dceu");
+      JSHeroRenderer js = JSHeroRenderer.READER.read(RESOURCES, manta.getRegistryName(), manta.getName());
+      js.load(RESOURCES);
+      HeroRendererJS renderer = new HeroRendererJS("fiskheroes", js);
+      HeroEffectModel helmet = (HeroEffectModel)js.effects.stream().filter(HeroEffectModel.class::isInstance).findFirst().orElseThrow();
+      ModelBipedMultiLayer model = new ModelBipedMultiLayer(ModelBipedMultiLayer.createLayer().bakeRoot());
+      List<RenderType> types = new ArrayList<>();
+      int[] vertices = new int[1];
+      MultiBufferSource buffers = type -> {
+         types.add(type);
+         return new VertexConsumer() {
+            @Override
+            public VertexConsumer addVertex(float x, float y, float z) {
+               vertices[0]++;
+               return this;
+            }
+
+            @Override
+            public VertexConsumer setColor(int r, int g, int b, int a) {
+               return this;
+            }
+
+            @Override
+            public VertexConsumer setUv(float u, float v) {
+               return this;
+            }
+
+            @Override
+            public VertexConsumer setUv1(int u, int v) {
+               return this;
+            }
+
+            @Override
+            public VertexConsumer setUv2(int u, int v) {
+               return this;
+            }
+
+            @Override
+            public VertexConsumer setNormal(float x, float y, float z) {
+               return this;
+            }
+         };
+      };
+
+      HeroEffectPipeline.State state = HeroEffectPipeline.push();
+      try {
+         EffectAccess.contextualize(helmet, renderer);
+         renderer.renderSlot = SlotType.HELMET.ordinal();
+         helmet.render();
+         List<HeroEffectRenderer> queue = state.get(SlotType.HELMET.ordinal());
+         assertEquals(1, queue.size(), "o capacete não entrou na fila (o .tbl não carregou?)");
+         EffectRenderState.current = new EffectRenderState(new PoseStack(), buffers, 0, 0).reset(false, null);
+         renderer.renderEffects(queue, model, null, SlotType.HELMET.ordinal(), HeroRenderer.Pass.BASE);
+         assertEquals(2 * 6 * 4, vertices[0], "2 cubos de 6 faces");
+         EffectRenderState.current.reset(true, null);
+         renderer.renderEffects(queue, model, null, SlotType.HELMET.ordinal(), HeroRenderer.Pass.GLOW);
+         ResourceLocation base = ResourceLocation.parse("fiskheroes:textures/heroes/black_manta_dceu_helmet.png");
+         ResourceLocation lights = ResourceLocation.parse("fiskheroes:textures/heroes/black_manta_dceu_helmet_lights.png");
+         assertEquals(List.of(SHRenderTypes.heroEffect(base, false, false, false, true, false), SHRenderTypes.heroEffect(lights, true, false, false, true, false)), List.copyOf(new java.util.LinkedHashSet<>(types)));
+
+         vertices[0] = 0;
+         model.head.visible = false;
+         EffectRenderState.current.reset(false, null);
+         renderer.renderEffects(queue, model, null, SlotType.HELMET.ordinal(), HeroRenderer.Pass.BASE);
+         assertEquals(0, vertices[0], "o capacete desenhou com a cabeça escondida");
       } finally {
          EffectRenderState.current = null;
          HeroEffectPipeline.pop();
