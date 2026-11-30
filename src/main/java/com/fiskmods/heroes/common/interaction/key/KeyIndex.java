@@ -12,6 +12,8 @@ public final class KeyIndex {
    public static final int NONE = -1;
    /** O botão de ataque do vanilla (heróis com addKeyBind(..., -1)). */
    public static final int ATTACK = -2;
+   /** O botão de usar item do vanilla (o bloqueio do escudo: keyBindUseItem no original). */
+   public static final int USE = -3;
    public static final int MASK = 0;
    public static final int WEAPON = 1;
    public static final int ABILITY_1 = 2;

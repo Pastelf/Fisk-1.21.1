@@ -1,5 +1,6 @@
 package com.fiskmods.heroes.client;
 
+import com.fiskmods.heroes.client.pack.HPObjectReader;
 import com.fiskmods.heroes.client.pack.json.model.JsonModel;
 import com.fiskmods.heroes.client.animation.fsk.FskAnimation;
 import com.fiskmods.heroes.client.pack.json.trail.JsonTrail;
@@ -34,7 +35,9 @@ public class HeroRendererLoader {
       FskAnimation.clearCache();
       JsonTrail.READER.clearCache();
       JsonModel.clearCache();
+      HPObjectReader.clearAllCaches();
       SHResourceHandler.loadV9Trail(manager);
+      SHResourceHandler.loadBeams(manager);
       TEXTURE_EXISTS.clear();
       textureSource = manager;
       ModelBipedMultiLayer.invalidate();

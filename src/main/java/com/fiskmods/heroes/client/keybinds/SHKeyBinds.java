@@ -29,6 +29,8 @@ public class SHKeyBinds {
    public static KeyMapping get(int index) {
       if (index == KeyIndex.ATTACK) {
          return Minecraft.getInstance().options.keyAttack;
+      } else if (index == KeyIndex.USE) {
+         return Minecraft.getInstance().options.keyUse;
       }
       return index >= 0 && index < KEY_MAPPINGS.length ? KEY_MAPPINGS[index] : null;
    }

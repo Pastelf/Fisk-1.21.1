@@ -3,11 +3,12 @@ package com.fiskmods.heroes.client.pack.js.hero;
 import com.fiskmods.heroes.common.hero.HeroIteration;
 import com.fiskmods.heroes.util.Phase;
 import java.io.IOException;
+import java.util.List;
 import net.minecraft.server.packs.resources.ResourceProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
-/** STUB(port): só os acessos dos recursos já portados; os de modelos, feixes, formas, ícones, malhas e asas vêm com eles. */
+/** STUB(port): só os acessos dos recursos já portados; os de constelações de feixes, malhas e asas vêm com eles. */
 public class HolderAccess {
    public static void init(InitializableResource resource) {
       resource.init = true;
@@ -35,5 +36,9 @@ public class HolderAccess {
 
    public static void addDependant(AnimationHolder value) {
       value.dependants++;
+   }
+
+   public static List<ShapeHolder.Line> getLines(ShapeHolder shape) {
+      return shape.lines;
    }
 }

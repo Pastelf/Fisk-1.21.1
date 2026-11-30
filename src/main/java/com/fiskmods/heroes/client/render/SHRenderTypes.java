@@ -75,9 +75,39 @@ public final class SHRenderTypes extends RenderType {
       });
    }
 
+   private record LineKey(float width, boolean additive, boolean depthMask) {
+   }
+
+   private static final Map<LineKey, RenderType> BEAM_LINES = new HashMap<>();
+
+   /**
+    * Port: a linha dos feixes "LINE" (BeamRendererLine), no lugar do GL_LINE_STRIP com glLineWidth: o shader de linhas
+    * da 1.21, com a largura em pixels (arredondada a 1/4 de pixel, para não criar um RenderType por quadro), luz cheia,
+    * sem textura e com a mistura aditiva quando o feixe brilha.
+    */
+   public static RenderType beamLine(float width, boolean additive, boolean depthMask) {
+      float w = Math.max(Math.round(width * 4.0F) / 4.0F, 0.25F);
+      return BEAM_LINES.computeIfAbsent(new LineKey(w, additive, depthMask), key -> create(
+         "fiskheroes_beam_line",
+         DefaultVertexFormat.POSITION_COLOR_NORMAL,
+         VertexFormat.Mode.LINES,
+         1536,
+         false,
+         true,
+         RenderType.CompositeState.builder()
+            .setShaderState(RENDERTYPE_LINES_SHADER)
+            .setLineState(new RenderStateShard.LineStateShard(java.util.OptionalDouble.of(key.width)))
+            .setTransparencyState(key.additive ? LIGHTNING_TRANSPARENCY : TRANSLUCENT_TRANSPARENCY)
+            .setCullState(NO_CULL)
+            .setWriteMaskState(key.depthMask ? COLOR_DEPTH_WRITE : COLOR_WRITE)
+            .createCompositeState(false)
+      ));
+   }
+
    /** Port: uma textura branca 1x1, para os efeitos que desligavam a textura (GL_TEXTURE_2D) e desenhavam só a cor. */
    public static ResourceLocation whiteTexture() {
-      if (!whiteRegistered) {
+      // Sem o jogo aberto (testes) não há onde registrar; só o nome é usado.
+      if (!whiteRegistered && Minecraft.getInstance() != null) {
          whiteRegistered = true;
          NativeImage image = new NativeImage(1, 1, false);
          image.setPixelRGBA(0, 0, 0xFFFFFFFF);

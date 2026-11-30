@@ -16,6 +16,14 @@ import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectOverlay;
 import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectPipeline;
 import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectRenderer;
 import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectShield;
+import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectLines;
+import com.fiskmods.heroes.client.pack.json.beam.BeamAspect;
+import com.fiskmods.heroes.client.pack.json.beam.BeamRendererLaser;
+import com.fiskmods.heroes.client.pack.json.beam.BeamRendererLightning;
+import com.fiskmods.heroes.client.pack.json.beam.JsonBeam;
+import com.fiskmods.heroes.client.pack.json.shape.JsonShape;
+import com.fiskmods.heroes.client.pack.json.shape.ShapeDataFormat;
+import org.joml.Vector2f;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -549,6 +557,155 @@ class HeroRenderersTest {
    }
 
    /** Os Mixins de cliente das animações se aplicam (com defaultRequire = 1, uma injeção que não acha o alvo quebra aqui). */
+   /** Fase 5, feixes e formas: todos os arquivos de models/beams e models/shapes carregam. */
+   @Test
+   void allBeamsAndShapesLoad() throws Exception {
+      String[] beams = {"atom_booster", "atom_shrink", "charged_beam", "cold_beam", "crab_cannon", "energy_discharge", "energy_projection", "heat_vision",
+         "lightning_cast", "line", "mysterio_beam", "mysterio_glyph", "mysterio_glyph_big", "repulsor_blast"};
+      for (String name : beams) {
+         JsonBeam beam = JsonBeam.READER.read(RESOURCES, ResourceLocation.fromNamespaceAndPath("fiskheroes", name));
+         assertTrue(!beam.aspects.isEmpty(), name);
+      }
+
+      JsonBeam glyph = JsonBeam.READER.read(RESOURCES, ResourceLocation.parse("fiskheroes:mysterio_glyph"));
+      assertEquals(List.of(BeamRendererLaser.class, BeamRendererLightning.class), glyph.aspects.stream().map(t -> t.renderer.getClass()).toList());
+      assertEquals(0.5F, glyph.aspects.get(1).scale);
+      assertEquals(0.8F, glyph.aspects.get(1).opacityStart);
+
+      for (String name : new String[]{"eldritch_sword", "eldritch_sword_handle", "mysterio_eye", "mysterio_glyph", "mysterio_glyph2", "tao_mandala"}) {
+         JsonShape shape = JsonShape.READER.read(RESOURCES, ResourceLocation.fromNamespaceAndPath("fiskheroes", name));
+         assertTrue(!shape.shapes.isEmpty(), name);
+      }
+
+      JsonShape mandala = JsonShape.READER.read(RESOURCES, ResourceLocation.parse("fiskheroes:tao_mandala"));
+      assertEquals(ShapeDataFormat.CIRCLES, mandala.dataFormat);
+      assertEquals(11, mandala.shapes.size());
+      assertEquals(360.0F, mandala.maxAngle);
+      assertEquals((float)Math.toRadians(45.0), mandala.shapes.get(2).rotation[1], 1.0E-6F);
+   }
+
+   /**
+    * A mandala do Doutor Estranho (forma tao_mandala com o feixe line): 290 lados nos 11 círculos, uma linha de GL por
+    * lado, nos dois braços; só na passada de brilho, com a linha de 1,5 pixel aditiva.
+    */
+   @Test
+   void linesEffectDrawsTheShapeWithTheBeam() throws Exception {
+      HeroIteration strange = HeroIteration.get("fiskheroes:doctor_strange");
+      JSHeroRenderer js = JSHeroRenderer.READER.read(RESOURCES, strange.getRegistryName(), strange.getName());
+      js.load(RESOURCES);
+      HeroRendererJS renderer = new HeroRendererJS("fiskheroes", js);
+      HeroEffectLines spell = (HeroEffectLines)js.effects.stream().filter(HeroEffectLines.class::isInstance).findFirst().orElseThrow();
+      ModelBipedMultiLayer model = new ModelBipedMultiLayer(ModelBipedMultiLayer.createLayer().bakeRoot());
+      List<RenderType> types = new ArrayList<>();
+      int[] vertices = new int[1];
+      HeroEffectPipeline.State state = HeroEffectPipeline.push();
+      try {
+         EffectAccess.contextualize(spell, renderer);
+         renderer.renderSlot = SlotType.CHESTPLATE.ordinal();
+         spell.render();
+         // o lines vai para a fila dos que desenham por último (shouldRenderLast)
+         List<HeroEffectRenderer> queue = state.getLast();
+         assertEquals(1, queue.size(), "a mandala não entrou na fila");
+         EffectRenderState.current = new EffectRenderState(new PoseStack(), countingBuffers(types, vertices), 0, 0).reset(false, null);
+         renderer.renderEffects(queue, model, null, SlotType.CHESTPLATE.ordinal(), HeroRenderer.Pass.BASE);
+         assertEquals(0, vertices[0], "a mandala desenhou fora da passada de brilho");
+         EffectRenderState.current.reset(true, null);
+         renderer.renderEffects(queue, model, null, SlotType.CHESTPLATE.ordinal(), HeroRenderer.Pass.GLOW);
+         assertEquals(290 * 2 * 2, vertices[0], "290 linhas de 2 vértices, nos dois braços");
+         assertEquals(List.of(SHRenderTypes.beamLine(1.5F, true, true)), List.copyOf(new java.util.LinkedHashSet<>(types)));
+      } finally {
+         EffectRenderState.current = null;
+         HeroEffectPipeline.pop();
+      }
+   }
+
+   /**
+    * As linhas de luz do peito do Átomo (feixe atom_shrink: laser com 26 camadas de brilho e sem núcleo): 3 linhas, dos
+    * dois lados do corpo, 25 camadas de 12 quadrados cada, com a textura do feixe, aditivas, sem escrever profundidade.
+    */
+   @Test
+   void laserBeamDrawsTheBloomLayers() throws Exception {
+      HeroIteration atom = HeroIteration.get("fiskheroes:atom");
+      JSHeroRenderer js = JSHeroRenderer.READER.read(RESOURCES, atom.getRegistryName(), atom.getName());
+      js.load(RESOURCES);
+      HeroRendererJS renderer = new HeroRendererJS("fiskheroes", js);
+      HeroEffectLines chest = (HeroEffectLines)js.effects.stream().filter(HeroEffectLines.class::isInstance).findFirst().orElseThrow();
+      ModelBipedMultiLayer model = new ModelBipedMultiLayer(ModelBipedMultiLayer.createLayer().bakeRoot());
+      List<RenderType> types = new ArrayList<>();
+      int[] vertices = new int[1];
+      HeroEffectPipeline.State state = HeroEffectPipeline.push();
+      try {
+         EffectAccess.contextualize(chest, renderer);
+         renderer.renderSlot = SlotType.CHESTPLATE.ordinal();
+         chest.render();
+         // o lines vai para a fila dos que desenham por último (shouldRenderLast)
+         List<HeroEffectRenderer> queue = state.getLast();
+         EffectRenderState.current = new EffectRenderState(new PoseStack(), countingBuffers(types, vertices), 0, 0).reset(true, null);
+         renderer.renderEffects(queue, model, null, SlotType.CHESTPLATE.ordinal(), HeroRenderer.Pass.GLOW);
+         assertEquals(3 * 2 * 25 * 48, vertices[0]);
+         ResourceLocation beam = ResourceLocation.parse("fiskheroes:textures/entity/beam.png");
+         assertEquals(List.of(SHRenderTypes.heroEffect(beam, true, true, false, false, true)), List.copyOf(new java.util.LinkedHashSet<>(types)));
+      } finally {
+         EffectRenderState.current = null;
+         HeroEffectPipeline.pop();
+      }
+   }
+
+   /** O raio do glifo do Mystério: 3 raios de 2 a 3 segmentos, 7 camadas cada, quadrados completos, sem núcleo. */
+   @Test
+   void lightningBeamDrawsWholeQuads() throws Exception {
+      JsonBeam glyph = JsonBeam.READER.read(RESOURCES, ResourceLocation.parse("fiskheroes:mysterio_glyph"));
+      BeamAspect lightning = glyph.aspects.get(1);
+      List<RenderType> types = new ArrayList<>();
+      int[] vertices = new int[1];
+      PoseStack pose = new PoseStack();
+      lightning.renderer.preRender(pose, true);
+      lightning.renderer.render(pose, countingBuffers(types, vertices), null, new Vector2f(1.0F, 1.0F), lightning.scale, 1L, Vec3.ZERO, new Vec3(0.0, 0.0, 1.0),
+         new Vec3(1.0, 1.0, 1.0), 1.0F, 1.0F, 1.0F, 1.0F, 0.0F, 0.0625F / 16.0F, false, false, 0.0F);
+      lightning.renderer.postRender(pose, true);
+      assertTrue(pose.clear(), "a PoseStack não voltou ao começo");
+      assertTrue(vertices[0] > 0, "o raio não desenhou");
+      assertEquals(0, vertices[0] % 4, "quadrado incompleto");
+   }
+
+   private static MultiBufferSource countingBuffers(List<RenderType> types, int[] vertices) {
+      return type -> {
+         types.add(type);
+         return new VertexConsumer() {
+            @Override
+            public VertexConsumer addVertex(float x, float y, float z) {
+               vertices[0]++;
+               return this;
+            }
+
+            @Override
+            public VertexConsumer setColor(int r, int g, int b, int a) {
+               return this;
+            }
+
+            @Override
+            public VertexConsumer setUv(float u, float v) {
+               return this;
+            }
+
+            @Override
+            public VertexConsumer setUv1(int u, int v) {
+               return this;
+            }
+
+            @Override
+            public VertexConsumer setUv2(int u, int v) {
+               return this;
+            }
+
+            @Override
+            public VertexConsumer setNormal(float x, float y, float z) {
+               return this;
+            }
+         };
+      };
+   }
+
    @Test
    void animationMixinsApply() throws Exception {
       Class.forName("net.minecraft.client.renderer.entity.player.PlayerRenderer");
