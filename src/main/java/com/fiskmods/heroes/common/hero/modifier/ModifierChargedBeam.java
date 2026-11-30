@@ -11,6 +11,12 @@ import java.util.List;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import com.fiskmods.heroes.common.config.GriefRules;
+import com.fiskmods.heroes.common.damage.ModDamageSources;
+import com.fiskmods.heroes.util.FiskServerUtils;
+import com.fiskmods.heroes.util.Griefing;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -18,7 +24,7 @@ import net.minecraft.world.phys.Vec3;
  * O raio carregado: segurar a tecla carrega o beam_charge (chargeTime); cheio, o raio dispara por "duration" ticks
  * (beam_shooting), empurrando os alvos, e depois recarrega (cooldownTime).
  * Port: o EffectRenderHandler.addPersistent (só do cliente) passa pelo proxy.
- * STUB(port): o dano (ModDamageSources.PLASMA, zerando a invulnerabilidade a cada 6 ticks) e o Griefing.melt.
+ * O dano é o PLASMA, zerando a invulnerabilidade dos alvos a cada 6 ticks.
  */
 public class ModifierChargedBeam extends Modifier implements IBeamModifier {
    public static final String KEY = "CHARGED_BEAM";
@@ -66,7 +72,11 @@ public class ModifierChargedBeam extends Modifier implements IBeamModifier {
       Vec3 look = entity.getLookAngle();
 
       for (Entity target : targets) {
-         // STUB(port): o dano (ModDamageSources.PLASMA, invulnerableTime = 0 a cada 6 ticks).
+         if (entity.tickCount % 6 == 0) {
+            target.invulnerableTime = 0;
+         }
+
+         entry.get(PowerProperty.DAMAGE_PROFILE).apply(target, entity, ModDamageSources.PLASMA, true);
          if (!entity.level().isClientSide) {
             float scale = Vars.SCALE.get(entity);
             float f = 0.2F * progress * Mth.sqrt(scale);
@@ -74,6 +84,11 @@ public class ModifierChargedBeam extends Modifier implements IBeamModifier {
          }
       }
 
-      // STUB(port): Griefing.melt no bloco atingido (GriefRules.CHARGEDBEAM, 15, 3).
+      if (mop instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
+         && !entity.level().isClientSide
+         && FiskServerUtils.canEntityEdit(entity, hit.getBlockPos(), hit.getDirection(), ItemStack.EMPTY)
+         && entry.get(PowerProperty.CAN_DO_GRIEFING)) {
+         Griefing.melt(entity.level(), hit, GriefRules.CHARGEDBEAM, 15, 3);
+      }
    }
 }

@@ -262,4 +262,32 @@ public class SHHelper {
          branchLightning(parent, rand, length, scale, 7);
       }
    }
+
+   /**
+    * Port: o BlockStack da 1.7.10 (bloco + metadata) virou o BlockState padrão do bloco que a fornalha devolve; as
+    * receitas de fundição da 1.21 vêm do RecipeManager do mundo.
+    */
+   public static net.minecraft.world.level.block.state.BlockState getSmeltingResult(net.minecraft.world.level.Level level, net.minecraft.world.level.block.state.BlockState state) {
+      ItemStack input = new ItemStack(state.getBlock());
+      if (input.isEmpty()) {
+         return null;
+      }
+
+      return level.getRecipeManager()
+         .getRecipeFor(net.minecraft.world.item.crafting.RecipeType.SMELTING, new net.minecraft.world.item.crafting.SingleRecipeInput(input), level)
+         .map(t -> t.value().getResultItem(level.registryAccess()))
+         .filter(t -> t.getItem() instanceof net.minecraft.world.item.BlockItem)
+         .map(t -> ((net.minecraft.world.item.BlockItem)t.getItem()).getBlock().defaultBlockState())
+         .orElse(null);
+   }
+
+   /** STUB(port): o original também acendia a flecha-gancho (EntityGrappleArrow, Fase 6). */
+   public static boolean ignite(Entity entity, int seconds) {
+      if (seconds <= 0 || !(entity instanceof LivingEntity)) {
+         return false;
+      } else {
+         entity.igniteForSeconds((float)seconds);
+         return true;
+      }
+   }
 }

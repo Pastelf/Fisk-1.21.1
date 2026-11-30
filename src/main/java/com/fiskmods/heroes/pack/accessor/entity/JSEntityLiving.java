@@ -1,5 +1,10 @@
 package com.fiskmods.heroes.pack.accessor.entity;
 
+import com.fiskmods.heroes.common.damage.CustomDamageSourceSH;
+import com.fiskmods.heroes.common.damage.CustomEntityDamageSourceSH;
+import com.fiskmods.heroes.common.damage.DamageProfile;
+import com.fiskmods.heroes.pack.HeroPackHeroLoader;
+
 import net.minecraft.tags.EntityTypeTags;
 import com.fiskmods.heroes.common.data.effect.EffectRegistry;
 import net.minecraft.world.effect.MobEffect;
@@ -387,12 +392,24 @@ public class JSEntityLiving extends JSEntity {
 
    @Override
    public void hurt(JSHero hero, String damageProfile, String deathMessage, float amount) {
-      // STUB(port): comportamento ainda não portado: aplicar o DamageProfile com CustomDamageSourceSH (dano, Fase 4.3).
+      DamageProfile profile = HeroPackHeroLoader.getDamageProfile(hero, damageProfile);
+      if (profile != null && !this.entity.level().isClientSide) {
+         profile.apply(this.entity, null, new CustomDamageSourceSH(this.entity.level(), deathMessage), amount, false);
+      }
    }
 
    @Override
    public void hurtByAttacker(JSHero hero, String damageProfile, String deathMessage, float amount, JSEntity attacker) {
-      // STUB(port): comportamento ainda não portado: aplicar o DamageProfile com CustomEntityDamageSourceSH (dano, Fase 4.3).
+      DamageProfile profile = HeroPackHeroLoader.getDamageProfile(hero, damageProfile);
+      if (profile != null && !this.entity.level().isClientSide) {
+         Entity e = AccessorType.getEntity(attacker);
+         // Port: sem atacante, a fonte com entidade quebraria (o tipo de dano vem do mundo dela); usa a sem atacante.
+         if (e == null) {
+            profile.apply(this.entity, null, new CustomDamageSourceSH(this.entity.level(), deathMessage), amount, false);
+         } else {
+            profile.apply(this.entity, e, new CustomEntityDamageSourceSH(e, deathMessage), amount, false);
+         }
+      }
    }
 
    @Override

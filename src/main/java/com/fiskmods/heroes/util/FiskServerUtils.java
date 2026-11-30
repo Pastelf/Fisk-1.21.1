@@ -1,5 +1,7 @@
 package com.fiskmods.heroes.util;
 
+import com.fiskmods.heroes.common.damage.type.ExtendedDamage;
+import com.fiskmods.heroes.common.damage.type.IExtendedDamage;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.sounds.SoundEvent;
@@ -29,8 +31,7 @@ import org.joml.Vector3f;
 
 /**
  * Utilitários gerais do lado servidor.
- * STUB(port): faltam dropItems, isMeleeDamage/isProjectileDamage (dependem de ExtendedDamage),
- * hasAchievement (conquistas viram advancements na Fase 6) e isWeapon. Entram quando forem usados.
+ * STUB(port): faltam dropItems e hasAchievement (conquistas viram advancements na Fase 6). Entram quando forem usados.
  */
 public class FiskServerUtils {
    public static String getActiveModId() {
@@ -106,7 +107,12 @@ public class FiskServerUtils {
       return source.getEntity() instanceof LivingEntity living ? living : null;
    }
 
+   /** Port: o isMagicDamage da 1.7.10 era uma flag; aqui é o mágico do vanilla ou a fração MAGIC das fontes do mod. */
    public static boolean isMagicDamage(DamageSource source) {
+      if (source instanceof IExtendedDamage<?> extended) {
+         return extended.isMagicDamage();
+      }
+
       return source.is(DamageTypes.MAGIC) || source.is(DamageTypes.INDIRECT_MAGIC);
    }
 
@@ -225,16 +231,22 @@ public class FiskServerUtils {
    }
 
    /**
-    * Port: o original também aceitava os danos do mod marcados como corpo a corpo e recusava os indiretos pelo
-    * ExtendedDamage (STUB(port): volta com os DamageSources do mod, Fase 4.3). Aqui "indireto" é o vanilla: quem
-    * causou o dano não é quem bateu (flecha, bola de fogo...).
+    * Port: além do critério do original (marcado como corpo a corpo, ou com atacante e sem ser mágico, explosão,
+    * projétil, fogo nem indireto pelo ExtendedDamage), quem bateu tem que ser quem causou o dano: na 1.21 há fontes
+    * indiretas do vanilla que não são projétil nem fogo (as presas do Evocador, por exemplo).
     */
    public static boolean isMeleeDamage(DamageSource source) {
-      return source.getEntity() != null
-         && !isMagicDamage(source)
-         && !source.is(DamageTypeTags.IS_EXPLOSION)
-         && !source.is(DamageTypeTags.IS_PROJECTILE)
-         && !source.is(DamageTypeTags.IS_FIRE)
-         && source.getDirectEntity() == source.getEntity();
+      return ExtendedDamage.isMelee(source)
+         || source.getEntity() != null
+            && !isMagicDamage(source)
+            && !source.is(DamageTypeTags.IS_EXPLOSION)
+            && !source.is(DamageTypeTags.IS_PROJECTILE)
+            && !source.is(DamageTypeTags.IS_FIRE)
+            && !ExtendedDamage.isIndirect(source)
+            && source.getDirectEntity() == source.getEntity();
+   }
+
+   public static boolean isProjectileDamage(DamageSource source) {
+      return source.is(DamageTypeTags.IS_PROJECTILE) && !ExtendedDamage.isIndirect(source);
    }
 }

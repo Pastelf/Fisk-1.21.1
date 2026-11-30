@@ -10,13 +10,18 @@ import com.fiskmods.heroes.util.SHHelper;
 import java.util.List;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import com.fiskmods.heroes.common.config.GriefRules;
+import com.fiskmods.heroes.common.damage.ModDamageSources;
+import com.fiskmods.heroes.util.FiskServerUtils;
+import com.fiskmods.heroes.util.Griefing;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
 /**
  * A visão de calor: enquanto ligada, o raio sai dos olhos a cada tick; o heat_vision_timer liga o desenho em 4 ticks.
  * Port: o EffectRenderHandler.addPersistent (só do cliente) passa pelo proxy.
- * STUB(port): o dano (DamageProfile.apply com o ModDamageSources.BURN) e o derretimento de blocos (Griefing.melt)
- * entram com as fontes de dano do mod e o griefing.
+ * Cada alvo no raio leva o perfil de dano (BURN) e o bloco atingido derrete (Griefing.melt).
  */
 public class ModifierHeatVision extends Modifier implements IBeamModifier {
    public static final String KEY = "HEAT_VISION";
@@ -45,6 +50,15 @@ public class ModifierHeatVision extends Modifier implements IBeamModifier {
 
    @Override
    public void onShoot(LivingEntity entity, Hero hero, ModifierEntry entry, HitResult mop, List<Entity> targets, float radius, double range, float progress) {
-      // STUB(port): dano nos alvos (ModDamageSources.BURN) e Griefing.melt no bloco atingido (GriefRules.HEATVISION, 15, 3).
+      for (Entity target : targets) {
+         entry.get(PowerProperty.DAMAGE_PROFILE).apply(target, entity, ModDamageSources.BURN, true);
+      }
+
+      if (mop instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
+         && !entity.level().isClientSide
+         && FiskServerUtils.canEntityEdit(entity, hit.getBlockPos(), hit.getDirection(), ItemStack.EMPTY)
+         && entry.get(PowerProperty.CAN_DO_GRIEFING)) {
+         Griefing.melt(entity.level(), hit, GriefRules.HEATVISION, 15, 3);
+      }
    }
 }

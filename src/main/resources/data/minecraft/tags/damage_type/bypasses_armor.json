@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "fiskheroes:suffocate",
+    "fiskheroes:black_hole",
+    "fiskheroes:disintegrate",
+    "fiskheroes:bullet_press"
+  ]
+}

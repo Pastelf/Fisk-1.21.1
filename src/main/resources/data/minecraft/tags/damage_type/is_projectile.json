@@ -1,0 +1,24 @@
+{
+  "replace": false,
+  "values": [
+    "fiskheroes:burn",
+    "fiskheroes:energy",
+    "fiskheroes:plasma",
+    "fiskheroes:freeze_player",
+    "fiskheroes:lightning",
+    "fiskheroes:repulsor",
+    "fiskheroes:energy_blast",
+    "fiskheroes:sound",
+    "fiskheroes:batarang",
+    "fiskheroes:throwing_star",
+    "fiskheroes:fireball",
+    "fiskheroes:thrown_shield",
+    "fiskheroes:carrow",
+    "fiskheroes:pufferfish",
+    "fiskheroes:laser",
+    "fiskheroes:icicle",
+    "fiskheroes:bullet",
+    "fiskheroes:jab",
+    "fiskheroes:web"
+  ]
+}

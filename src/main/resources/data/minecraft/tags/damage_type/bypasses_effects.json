@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "fiskheroes:freeze_player",
+    "fiskheroes:sound",
+    "fiskheroes:snake",
+    "fiskheroes:bullet_press",
+    "fiskheroes:laser"
+  ]
+}
