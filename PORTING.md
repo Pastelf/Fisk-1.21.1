@@ -23,6 +23,7 @@ Tudo o que é preciso para retomar está neste repositório; só o código origi
 - `./gradlew build test -PofflineAssets`: compila e roda os testes de unidade (rodam dentro do FML, com o mod carregado).
 - `./gradlew runGameTestServer -PofflineAssets`: sobe um mundo, roda os GameTests (`src/gametest`) e sai. Tem que terminar com "All N required tests passed".
 - `tools/`: os scripts de tradução e de stubs (ver `tools/README.md`).
+- Na máquina do Pedro (Windows): não há Python instalado (os scripts de `tools/` precisam dele; sem ele, editar à mão) e o git não tem nome/e-mail configurados; os commits usam `git -c user.name="Pedro Morales Assef" -c user.email="<o e-mail dos commits anteriores>"`. Copiar pastas inteiras do `reference/` para o repositório pode ser barrado pela checagem de permissões: copiar só os arquivos da camada ou pedir ao Pedro.
 
 **Convenções**
 - Mesmo pacote e mesmo nome de classe do original; nomes Mojang da 1.21.1.
@@ -140,7 +141,7 @@ Convenções do port:
    - Texturas copiadas: só `the_flash_layer1`/`layer2` (64x64). A máscara aberta (`mask_open_timer2` > 0,35) troca o capacete para a `layer2`, pelo próprio script.
    - Port: as skins da 1.8+ têm jaqueta, mangas e calça a 0,25 de inflação, por fora da base do traje (0,05), e essas camadas não existiam no 1.7.10. Cada parte coberta pelo traje esconde a camada da skin correspondente (`ClientRenderHandler.onRenderPlayerPre`), e o `fixHatLayer` esconde o chapéu da skin (no original ele era achatado).
    - STUB(port): efeitos, propriedades, recursos e animações dos renderers ainda são um objeto neutro (`StubResource`) que aceita qualquer chamada, para os 130 scripts rodarem sem erro; cada tipo é portado nas próximas camadas. Também ficam para depois: luzes (`setLights`), opacidade, o braço em 1ª pessoa, ícones por herói, texturas compostas (`.tx.json`), os renderers dos heropacks da pasta `fiskheroes/` (precisam do resource pack próprio), o Caçador de Marte e o tempo limite por renderer.
-   - Testes: `HeroRenderersTest` (os renderers de todas as iterações carregam; o Flash escolhe `layer1` no capacete, peitoral e botas e `layer2` na calça, com as partes do `hero_basic`) e o GameTest `HeroRendererGameTests` (o `render()` e as texturas de todos os renderers rodam com um jogador de verdade vestido).
+   - Testes: `HeroRenderersTest` (os renderers de todas as iterações carregam; o Flash escolhe `layer1` no capacete, peitoral e botas e `layer2` na calça, com as partes do `hero_basic`) e o GameTest `HeroRendererGameTests` (o `render()` e as texturas de todos os renderers rodam com um jogador de verdade vestido). Confirmado no jogo (runClient, 30/11/2026): traje do Flash no corpo, máscara abrindo, skin escondida sob o traje e os outros heróis com a armadura vanilla, sem erros no log.
 - [ ] Animações `.fsk` aplicadas no modelo
 - [ ] Efeitos de render via JS (`client/render/hero/effect`)
 - [ ] Partículas (34 classes) → `ParticleType` + providers
