@@ -49,6 +49,8 @@ neoForge {
         gameTestServer {
             type = "gameTestServer"
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            // os GameTests dos renderers leem os scripts de src/main/resources (o servidor não carrega assets/)
+            systemProperty 'fiskheroes.projectDir', projectDir.absolutePath
         }
         data {
             data()

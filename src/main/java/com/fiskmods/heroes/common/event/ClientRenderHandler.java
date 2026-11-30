@@ -12,6 +12,16 @@ import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
+import net.neoforged.neoforge.client.event.RenderPlayerEvent;
+import com.fiskmods.heroes.FiskHeroes;
+import com.fiskmods.heroes.client.pack.json.hero.BodyPart;
+import com.fiskmods.heroes.client.render.hero.HeroRenderer;
+import com.fiskmods.heroes.common.hero.HeroIteration;
+import com.fiskmods.heroes.common.hero.HeroTracker;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * Só do cliente; registrado no barramento do jogo pelo FiskHeroesClient.
@@ -64,5 +74,50 @@ public enum ClientRenderHandler {
       newfov = newfov + Vars.WEB_SWINGING_TIMER.interpolate(player) * 0.5F * (1.0F - Vars.WEB_RAPPEL_TIMER.interpolate(player));
       // STUB(port): o zoom do arco composto (compoundBow) e o ajuste do arco pelo BOW_DRAWBACK entram com os itens.
       event.setNewFovModifier(newfov);
+   }
+
+   private static final EquipmentSlot[] SUIT_SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+
+   /**
+    * Parte do onRenderPlayerPre do original: com fixHatLayer, a camada de chapéu da skin era trocada por uma achatada
+    * (ModelRendererHatLayer), para não aparecer por cima do capacete.
+    * Port: aqui ela é escondida. E as skins da 1.8+ têm também jaqueta, mangas e calça (0,25 de inflação), que ficariam
+    * por fora da base do traje (0,05); essas camadas não existiam no 1.7.10. Então cada parte coberta pelo traje
+    * esconde a camada da skin correspondente. O PlayerRenderer reaplica a visibilidade a cada quadro (setModelProperties,
+    * antes deste evento), então não é preciso desfazer no Post.
+    * STUB(port): o resto do onRenderPlayerPre (invisibilidade, forma de sombra, opacidade, item duplo) e o Post.
+    */
+   @SubscribeEvent
+   public void onRenderPlayerPre(RenderPlayerEvent.Pre event) {
+      Player player = event.getEntity();
+      PlayerModel<AbstractClientPlayer> model = event.getRenderer().getModel();
+      for (int slot = 0; slot < SUIT_SLOTS.length; slot++) {
+         ItemStack stack = player.getItemBySlot(SUIT_SLOTS[slot]);
+         HeroIteration iter = HeroTracker.getHeroIterFromArmor(stack);
+         if (iter == null || FiskHeroes.proxy.getArmorTexture(stack, player, slot) == null) {
+            continue;
+         }
+
+         HeroRenderer renderer = HeroRenderer.get(iter, player);
+         if (renderer.fixHatLayer(player, slot)) {
+            model.hat.visible = false;
+         }
+
+         if (renderer.showModel(BodyPart.BODY, slot)) {
+            model.jacket.visible = false;
+         }
+         if (renderer.showModel(BodyPart.RIGHT_ARM, slot)) {
+            model.rightSleeve.visible = false;
+         }
+         if (renderer.showModel(BodyPart.LEFT_ARM, slot)) {
+            model.leftSleeve.visible = false;
+         }
+         if (renderer.showModel(BodyPart.RIGHT_LEG, slot)) {
+            model.rightPants.visible = false;
+         }
+         if (renderer.showModel(BodyPart.LEFT_LEG, slot)) {
+            model.leftPants.visible = false;
+         }
+      }
    }
 }

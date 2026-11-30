@@ -96,6 +96,18 @@ public class CommonProxy {
       return CommonProxy.IMovementInput.NULL;
    }
 
+   /** Depois de carregar os heropacks. No cliente, lê os renderers dos trajes. */
+   public void onHeroPacksLoaded() {
+   }
+
+   /**
+    * A textura do traje para a peça {@code slot} (0 = capacete ... 3 = botas), ou null para a textura do material.
+    * Port: era o ItemHeroArmor.getArmorTexture, que no 1.7.10 já ficava no item; aqui o render é só do cliente.
+    */
+   public net.minecraft.resources.ResourceLocation getArmorTexture(net.minecraft.world.item.ItemStack stack, Entity entity, int slot) {
+      return null;
+   }
+
    public interface IMovementInput {
       CommonProxy.IMovementInput NULL = new CommonProxy.IMovementInput() {
       };

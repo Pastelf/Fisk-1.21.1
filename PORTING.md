@@ -32,7 +32,7 @@ Tudo o que é preciso para retomar está neste repositório; só o código origi
 - FiskTag e Gameboii ficam de fora (stubs onde o núcleo depende deles).
 - O Pedro testa no jogo pelo IntelliJ (`runClient`): ao fim de uma camada com algo visível, pedir o teste e dizer o que procurar no log. A confirmação dele entra no PORTING ("Confirmado no jogo").
 
-**Onde parou:** Fase 4 com as 4 camadas feitas (o Flash jogável, sem render). Próximo: a renderização só do traje do Flash (começo da Fase 5: modelo e textura do traje no player, `HumanoidModel`/`RenderLayer`), para fechar o primeiro herói completo.
+**Onde parou:** Fase 5, traje no corpo: o do Flash está feito (modelo multicamada e textura pelo script do renderer). Próximo: as animações `.fsk` no modelo (máscara, corrida do speedster) e os efeitos que o Flash usa (rastro e tremor da câmera), para fechar o primeiro herói completo; depois, as texturas e os efeitos dos outros heróis.
 
 ---
 
@@ -134,7 +134,13 @@ Convenções do port:
    - Ficam como `// STUB(port)`: o resto do `ClientEventHandler` (telas, sons na Lua, o som "bAtFiSh"), os outros 7 comandos, `LegacyHeroManager` e `RuleHandler` no `SHServerData`, o anel do Flash (`flash_ring`, itens da Fase 6) e o resto do `CTEntity` (o phasing, `noClipCollide`).
 
 ### Fase 5: renderização
-- [ ] Traje no player (PlayerRenderer / HumanoidModel)
+- [~] Traje no player: feito para o Flash (as texturas dos outros heróis ainda não foram copiadas; sem textura, a peça usa o modelo e a textura da armadura vanilla, como antes).
+   - Renderers em JS: `JSClass`/`JSClassReader` (sobre o `ResourceProvider` da 1.21), `JSRendererClass`, `JSHeroRenderer` (a API do `init(renderer)`: `setTexture`, `setLights`, `showModel`, `fixHatLayer`, `setItemIcon(s)`, `createResource`, `createEffect`, `bindProperty`, animações), `HeroRenderer`/`HeroRendererJS`, `HeroRendererLoader` (todas as iterações, a cada reload de recursos e depois de carregar os heropacks), `ResourceMap`/`ResourceVar`/`TexturePath`, `BodyPart`, `DefaultAnimation`.
+   - `ModelBipedMultiLayer` virou um `HumanoidModel` 64x64 (`LayerDefinition`) com a segunda camada de cada parte como filha da parte de base (sem o `sync()`). O traje é desenhado pelo `HumanoidArmorLayer` do vanilla: o item ganha uma extensão de cliente (`HeroArmorClientExtensions.getGenericArmorModel`, no lugar do `getArmorModel`) e a textura vem do script (`ItemHeroArmor.getArmorTexture` → `ClientProxy`). As partes de cada peça seguem o `showModel` do renderer, e o `render()` do script roda a cada peça desenhada.
+   - Texturas copiadas: só `the_flash_layer1`/`layer2` (64x64). A máscara aberta (`mask_open_timer2` > 0,35) troca o capacete para a `layer2`, pelo próprio script.
+   - Port: as skins da 1.8+ têm jaqueta, mangas e calça a 0,25 de inflação, por fora da base do traje (0,05), e essas camadas não existiam no 1.7.10. Cada parte coberta pelo traje esconde a camada da skin correspondente (`ClientRenderHandler.onRenderPlayerPre`), e o `fixHatLayer` esconde o chapéu da skin (no original ele era achatado).
+   - STUB(port): efeitos, propriedades, recursos e animações dos renderers ainda são um objeto neutro (`StubResource`) que aceita qualquer chamada, para os 130 scripts rodarem sem erro; cada tipo é portado nas próximas camadas. Também ficam para depois: luzes (`setLights`), opacidade, o braço em 1ª pessoa, ícones por herói, texturas compostas (`.tx.json`), os renderers dos heropacks da pasta `fiskheroes/` (precisam do resource pack próprio), o Caçador de Marte e o tempo limite por renderer.
+   - Testes: `HeroRenderersTest` (os renderers de todas as iterações carregam; o Flash escolhe `layer1` no capacete, peitoral e botas e `layer2` na calça, com as partes do `hero_basic`) e o GameTest `HeroRendererGameTests` (o `render()` e as texturas de todos os renderers rodam com um jogador de verdade vestido).
 - [ ] Animações `.fsk` aplicadas no modelo
 - [ ] Efeitos de render via JS (`client/render/hero/effect`)
 - [ ] Partículas (34 classes) → `ParticleType` + providers

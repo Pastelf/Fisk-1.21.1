@@ -4,6 +4,14 @@ import com.fiskmods.heroes.FiskHeroes;
 import com.fiskmods.heroes.client.keybinds.SHKeyBinds;
 import com.fiskmods.heroes.common.config.SHConfig;
 import com.fiskmods.heroes.common.event.ClientEventHandler;
+import com.fiskmods.heroes.client.model.ModelBipedMultiLayer;
+import com.fiskmods.heroes.client.render.hero.HeroArmorClientExtensions;
+import com.fiskmods.heroes.common.hero.HeroIteration;
+import com.fiskmods.heroes.common.item.ModItems;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import com.fiskmods.heroes.common.event.ClientInputHandler;
 import com.fiskmods.heroes.common.event.ClientRenderHandler;
 import net.neoforged.bus.api.IEventBus;
@@ -29,6 +37,22 @@ public class FiskHeroesClient {
         NeoForge.EVENT_BUS.register(ClientInputHandler.INSTANCE);
         NeoForge.EVENT_BUS.register(ClientRenderHandler.INSTANCE);
         NeoForge.EVENT_BUS.register(ClientEventHandler.INSTANCE);
+
+        // Traje no corpo: o modelo dos trajes, a extensão de cliente das 4 peças e a leitura dos renderers a cada
+        // reload de recursos (F3+T). Port: era o SHResourceHandler (IResourceManagerReloadListener) do 1.7.10.
+        modBus.addListener(EntityRenderersEvent.RegisterLayerDefinitions.class,
+                e -> e.registerLayerDefinition(ModelBipedMultiLayer.LAYER, ModelBipedMultiLayer::createLayer));
+        modBus.addListener(RegisterClientExtensionsEvent.class, e -> {
+            for (var piece : ModItems.heroArmor) {
+                e.registerItem(HeroArmorClientExtensions.INSTANCE, piece.get());
+            }
+        });
+        modBus.addListener(RegisterClientReloadListenersEvent.class, e -> e.registerReloadListener((ResourceManagerReloadListener)manager -> {
+            // Na primeira carga os heróis podem ainda não existir; aí quem lê é o onHeroPacksLoaded da ClientProxy.
+            if (!HeroIteration.getValues().isEmpty()) {
+                HeroRendererLoader.load(manager);
+            }
+        }));
     }
 
     private static void onConfig(ModConfig config) {

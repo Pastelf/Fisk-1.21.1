@@ -37,6 +37,8 @@ public enum HeroPackEngine {
       if (!this.warnings.isEmpty()) {
          LOGGER.warn("{} aviso(s) ao carregar os heropacks", this.warnings.size());
       }
+      // Port: no cliente, os renderers dos trajes dependem dos heróis carregados (o original refazia os recursos).
+      com.fiskmods.heroes.FiskHeroes.proxy.onHeroPacksLoaded();
    }
 
    public java.nio.file.Path getPackDir() {

@@ -1,6 +1,12 @@
 package com.fiskmods.heroes.common.proxy;
 
+import com.fiskmods.heroes.client.HeroRendererLoader;
 import com.fiskmods.heroes.client.keybinds.SHKeyBinds;
+import com.fiskmods.heroes.client.render.hero.HeroRenderer;
+import com.fiskmods.heroes.common.hero.HeroIteration;
+import com.fiskmods.heroes.common.hero.HeroTracker;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
@@ -33,6 +39,23 @@ public class ClientProxy extends CommonProxy {
 
    // STUB(port): tickSuitEntity do cliente também chamava ClientSuitHandler.tick (efeitos de render, rastro, capa),
    // que volta com a renderização na Fase 5.
+
+   @Override
+   public void onHeroPacksLoaded() {
+      Minecraft mc = Minecraft.getInstance();
+      mc.execute(() -> HeroRendererLoader.load(mc.getResourceManager()));
+   }
+
+   @Override
+   public ResourceLocation getArmorTexture(ItemStack stack, Entity entity, int slot) {
+      HeroIteration iter = HeroTracker.getHeroIterFromArmor(stack);
+      if (iter != null) {
+         ResourceLocation texture = HeroRenderer.get(iter, entity).getTexture(stack, entity, slot);
+         return HeroRendererLoader.textureExists(texture) ? texture : null;
+      }
+
+      return null;
+   }
 
    @Override
    public void reloadRenderers() {

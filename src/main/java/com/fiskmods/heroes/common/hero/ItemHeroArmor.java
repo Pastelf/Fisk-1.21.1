@@ -28,6 +28,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.Level;
+import com.fiskmods.heroes.FiskHeroes;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
 
 /**
  * As 4 peças de traje (capacete, peitoral, calça, botas). Cada peça serve para todos os heróis: o herói fica no
@@ -35,7 +38,7 @@ import net.minecraft.world.level.Level;
  * Port: as tags de NBT viraram data components (HeroType → hero, Upgrades → upgrades, Equipment → weapons,
  * NeedsUnlock → needs_unlock). A tag "Temp" (índice numérico, usada nas abas criativas do 1.7.10 para sobreviver a um
  * reload) não é mais necessária, porque a aba da 1.21 é montada na hora.
- * STUB(port): tooltip com os poderes (addInformation), modelo e textura do traje (Fase 5), redução de dano pelo
+ * STUB(port): tooltip com os poderes (addInformation), ícones por herói (Fase 5), redução de dano pelo
  * atributo DAMAGE_REDUCTION (ISpecialArmor/damageArmor, Fase 4), carga de táquions e o desbloqueio no fabricator.
  */
 public class ItemHeroArmor extends ArmorItem {
@@ -260,5 +263,11 @@ public class ItemHeroArmor extends ArmorItem {
    public static ItemStack setSurvival(ItemStack stack, boolean survival) {
       stack.set(SHDataComponents.NEEDS_UNLOCK.get(), survival);
       return stack;
+   }
+
+   /** A textura vem do renderer do herói (só no cliente); null usa a do material (ferro). */
+   @Override
+   public ResourceLocation getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, ArmorMaterial.Layer layer, boolean innerModel) {
+      return FiskHeroes.proxy.getArmorTexture(stack, entity, this.armorType);
    }
 }
