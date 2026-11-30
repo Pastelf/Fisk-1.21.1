@@ -24,6 +24,13 @@ import com.fiskmods.heroes.client.pack.json.beam.JsonBeam;
 import com.fiskmods.heroes.client.pack.json.shape.JsonShape;
 import com.fiskmods.heroes.client.pack.json.shape.ShapeDataFormat;
 import org.joml.Vector2f;
+import org.joml.Vector3f;
+import com.fiskmods.heroes.client.pack.js.hero.BeamConstlnHolder;
+import com.fiskmods.heroes.client.render.effect.EffectBeam;
+import com.fiskmods.heroes.client.render.hero.property.BeamRenderData;
+import com.fiskmods.heroes.client.render.hero.property.RenderPropChargedBeam;
+import com.fiskmods.heroes.common.Matrix;
+import com.fiskmods.heroes.util.SHRenderHelper;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -704,6 +711,51 @@ class HeroRenderersTest {
             }
          };
       };
+   }
+
+   /**
+    * Propriedades de feixe: o raio carregado do Visão (utils.bindBeam) vira uma propriedade de verdade, com a
+    * constelação lida do JSON (um feixe na testa), a cor da joia, o feixe charged_beam e a âncora na cabeça.
+    */
+   @Test
+   void beamPropertyBindsTheConstellation() throws Exception {
+      HeroIteration vision = HeroIteration.get("fiskheroes:vision");
+      JSHeroRenderer js = JSHeroRenderer.READER.read(RESOURCES, vision.getRegistryName(), vision.getName());
+      js.load(RESOURCES);
+      HeroRendererJS renderer = new HeroRendererJS("fiskheroes", js);
+      RenderPropChargedBeam prop = renderer.getAnyProp(RenderPropChargedBeam.class);
+      assertNotNull(prop, "o raio carregado do Visão ainda é stub");
+      BeamRenderData data = PropAccess.toData(prop, EffectBeam.DEFAULT_DATA);
+      assertEquals(1, data.getBeams().size());
+      BeamConstlnHolder.Beam beam = data.getBeams().get(0);
+      assertEquals(new Vector3f(0.0F, -6.15F, -4.0F), HolderAccess.getOffset(beam, false));
+      assertEquals(new Vector3f(0.0F, -6.15F, 0.0F), HolderAccess.getOffset(beam, true));
+      assertEquals(new Vector2f(1.0F, 0.5F), beam.size);
+      assertEquals(0xFFFF6D, SHRenderHelper.getHex(data.getColor()));
+      assertEquals(BodyPart.HEAD, data.getAnchor());
+      assertTrue(data.hasAnchor());
+      assertEquals(JsonBeam.READER.read(RESOURCES, ResourceLocation.parse("fiskheroes:charged_beam")), data.getBeamType());
+   }
+
+   /** A pilha de matrizes do Mocap dá o mesmo ponto que a PoseStack com as mesmas operações. */
+   @Test
+   void matrixMatchesPoseStack() {
+      Matrix m = new Matrix();
+      PoseStack pose = new PoseStack();
+      for (com.fiskmods.heroes.client.animation.GLProxy gl : new com.fiskmods.heroes.client.animation.GLProxy[]{m, com.fiskmods.heroes.client.animation.GLProxy.render(pose)}) {
+         gl.scale(-1.0, 1.0, -1.0);
+         gl.rotate(30.0, 0.0, 1.0, 0.0);
+         gl.translate(0.0, 1.41, 0.0);
+         gl.rotate(-45.0, 1.0, 0.0, 0.0);
+         gl.scale(-1.0, -1.0, 1.0);
+      }
+
+      Vector3f a = new Vector3f(0.1375F, -0.20625F, -0.25F);
+      m.transform(a);
+      org.joml.Vector4f b = pose.last().pose().transform(new org.joml.Vector4f(0.1375F, -0.20625F, -0.25F, 1.0F));
+      assertEquals(b.x, a.x, 1.0E-5F);
+      assertEquals(b.y, a.y, 1.0E-5F);
+      assertEquals(b.z, a.z, 1.0E-5F);
    }
 
    @Test

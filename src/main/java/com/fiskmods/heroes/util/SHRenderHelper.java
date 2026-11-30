@@ -10,6 +10,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public class SHRenderHelper {
    public static final Vec3 WHITE = new Vec3(1.0, 1.0, 1.0);
+   public static final Vec3 RED = new Vec3(1.0, 0.0, 0.0);
 
    public static double interpolate(double curr, double prev) {
       return FiskMath.lerp(prev, curr, (double)FiskHeroes.proxy.getRenderTick());

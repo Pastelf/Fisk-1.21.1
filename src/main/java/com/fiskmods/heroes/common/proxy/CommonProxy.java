@@ -68,6 +68,13 @@ public class CommonProxy {
       return false;
    }
 
+   /**
+    * Port: era o EffectRenderHandler.addPersistent chamado direto pelos modifiers (com @SideOnly). O efeito é o nome de
+    * um EffectBeam (HEAT_VISION, ENERGY_PROJ, CHARGED_BEAM...). Só o cliente desenha; aqui não faz nada.
+    */
+   public void addPersistentEffect(net.minecraft.world.entity.LivingEntity entity, String effect) {
+   }
+
    /** Era SHClientUtils.reloadRenderers: refaz a malha dos chunks (intangibilidade e forma de sombra mudam o que se vê). */
    public void reloadRenderers() {
    }

@@ -32,6 +32,11 @@ public class ClientProxy extends CommonProxy {
     * servidor integrado, então fora da thread do cliente a resposta é false (o servidor não vê teclado).
     */
    @Override
+   public void addPersistentEffect(LivingEntity entity, String effect) {
+      com.fiskmods.heroes.client.render.effect.EffectRenderHandler.addPersistent(entity, com.fiskmods.heroes.client.render.effect.EffectBeam.valueOf(effect));
+   }
+
+   @Override
    public boolean isKeyDown(int index) {
       if (!Minecraft.getInstance().isSameThread()) {
          return false;

@@ -10,7 +10,12 @@ import com.fiskmods.heroes.common.hero.HeroIteration;
 import com.fiskmods.heroes.common.hero.HeroTracker;
 import com.fiskmods.heroes.util.SHClientUtils;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.fiskmods.heroes.client.pack.json.hero.BodyPart;
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -22,8 +27,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * As animações dos trajes aplicadas no modelo do corpo.
  * STUB(port): só o que as animações .fsk dos trajes precisam: setRotationAngles (Mixin no fim do
- * HumanoidModel.setupAnim) e rotateCorpse (Mixin no fim do PlayerRenderer.setupRotations). Ficam para depois: o
- * getModel/renderBipedPre (cópia do modelo para os efeitos), o escudo do Capitão América, o soco e o arco
+ * HumanoidModel.setupAnim) e rotateCorpse (Mixin no fim do PlayerRenderer.setupRotations). O getModel guarda só a pose das partes. Ficam para depois: o
+ * renderBipedPre, o escudo do Capitão América, o soco e o arco
  * reposicionados (DefaultAnimation), a esteira, o holograma, as animações dos itens (IAnimatedItem), o planar
  * (GLIDING_TIMER e rotateGliding), o balanço na teia (rotateWebSwing) e o "lights out".
  */
@@ -85,6 +90,27 @@ public class ModelHelper {
       }
 
       model.hat.copyFrom(model.head);
+      if (model instanceof PlayerModel<?> && entity instanceof LivingEntity) {
+         PartPose[] poses = new PartPose[BodyPart.values().length];
+         for (BodyPart part : BodyPart.values()) {
+            ModelPart r = part.getPart(model);
+            poses[part.ordinal()] = r != null ? r.storePose() : null;
+         }
+
+         MODEL.put(entity, poses);
+      }
+   }
+
+   /**
+    * Port: o original guardava o próprio ModelBiped de cada entidade (renderBipedPre) para os efeitos acharem as partes
+    * do corpo depois (Mocap). Aqui fica uma cópia da pose (PartPose) das partes do modelo do jogador, tirada no fim do
+    * setupAnim; os efeitos no mundo (feixes) desenham depois das entidades, no mesmo quadro.
+    */
+   private static final Map<Entity, PartPose[]> MODEL = new WeakHashMap<>();
+
+   /** A pose das partes do corpo (pela ordem do BodyPart) no último quadro em que o modelo da entidade foi montado. */
+   public static PartPose[] getModel(Entity entity) {
+      return MODEL.get(entity);
    }
 
    /** Era o rotateCorpse(EntityPlayer, float): roda depois da rotação vanilla do corpo, no mesmo referencial. */

@@ -16,6 +16,10 @@ public class PropAccess {
       prop.onClientTick(entity, iter, slot, phase);
    }
 
+   public static BeamRenderData toData(AbstractRenderPropBeam prop, BeamRenderData defData) {
+      return prop.toData(defData);
+   }
+
    public static JsonTrail getTrail(RenderPropTrail prop) {
       return prop.getTrail();
    }

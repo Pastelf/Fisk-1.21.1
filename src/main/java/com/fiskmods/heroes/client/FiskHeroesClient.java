@@ -50,6 +50,8 @@ public class FiskHeroesClient {
         NeoForge.EVENT_BUS.register(ClientEventHandler.INSTANCE);
         // Rastro dos speedsters e tremor da câmera (Fase 5).
         NeoForge.EVENT_BUS.register(EffectTrail.INSTANCE);
+        // Efeitos presos às entidades no mundo (feixes da visão de calor, projeção de energia, raio carregado).
+        NeoForge.EVENT_BUS.register(com.fiskmods.heroes.client.render.effect.EffectRenderHandler.INSTANCE);
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> TrailHandler.onClientTick());
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> TrailHandler.clear());
         NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeCameraAngles.class, CameraHandler::orient);
