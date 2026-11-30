@@ -2,7 +2,15 @@ package com.fiskmods.heroes.client.render;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.fiskmods.heroes.FiskHeroes;
+import com.mojang.blaze3d.platform.NativeImage;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Port: os RenderTypes no lugar dos estados de GL que o original ligava à mão (SHRenderHelper.setupRenderLightning:
@@ -36,6 +44,48 @@ public final class SHRenderTypes extends RenderType {
          .setTransparencyState(LIGHTNING_TRANSPARENCY)
          .createCompositeState(false)
    );
+
+   private record EffectKey(ResourceLocation texture, boolean glow, boolean additive, boolean depthEqual, boolean depthMask, boolean cull) {
+   }
+
+   private static final Map<EffectKey, RenderType> HERO_EFFECTS = new HashMap<>();
+   private static final ResourceLocation WHITE = FiskHeroes.id("dynamic/white");
+   private static boolean whiteRegistered;
+
+   /**
+    * O traje e os efeitos dos renderers com o estado de GL do original (SHRenderHelper.setupRenderHero e o que cada
+    * efeito mudava). A passada normal usa o shader de entidade translúcida (com luz e sombreado); a de brilho usa o dos
+    * olhos (sem lightmap nem sombreado, como o GL_LIGHTING desligado com luz cheia), mas com a mistura normal.
+    */
+   public static RenderType heroEffect(ResourceLocation texture, boolean glow, boolean additive, boolean depthEqual, boolean depthMask, boolean cull) {
+      return HERO_EFFECTS.computeIfAbsent(new EffectKey(texture, glow, additive, depthEqual, depthMask, cull), key -> {
+         RenderType.CompositeState.CompositeStateBuilder builder = RenderType.CompositeState.builder()
+            .setShaderState(key.glow ? RENDERTYPE_EYES_SHADER : RENDERTYPE_ENTITY_TRANSLUCENT_SHADER)
+            .setTextureState(new RenderStateShard.TextureStateShard(key.texture, false, false))
+            .setTransparencyState(key.additive ? LIGHTNING_TRANSPARENCY : TRANSLUCENT_TRANSPARENCY)
+            .setCullState(key.cull ? CULL : NO_CULL)
+            .setDepthTestState(key.depthEqual ? EQUAL_DEPTH_TEST : LEQUAL_DEPTH_TEST)
+            .setWriteMaskState(key.depthMask ? COLOR_DEPTH_WRITE : COLOR_WRITE)
+            .setOverlayState(OVERLAY);
+         if (!key.glow) {
+            builder.setLightmapState(LIGHTMAP);
+         }
+
+         return create("fiskheroes_hero_effect", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, true, true, builder.createCompositeState(true));
+      });
+   }
+
+   /** Port: uma textura branca 1x1, para os efeitos que desligavam a textura (GL_TEXTURE_2D) e desenhavam só a cor. */
+   public static ResourceLocation whiteTexture() {
+      if (!whiteRegistered) {
+         whiteRegistered = true;
+         NativeImage image = new NativeImage(1, 1, false);
+         image.setPixelRGBA(0, 0, 0xFFFFFFFF);
+         Minecraft.getInstance().getTextureManager().register(WHITE, new DynamicTexture(image));
+      }
+
+      return WHITE;
+   }
 
    private SHRenderTypes(String name, VertexFormat format, VertexFormat.Mode mode, int bufferSize, boolean affectsCrumbling, boolean sortOnUpload, Runnable setup, Runnable clear) {
       super(name, format, mode, bufferSize, affectsCrumbling, sortOnUpload, setup, clear);

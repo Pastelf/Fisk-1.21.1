@@ -6,6 +6,18 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fiskmods.heroes.client.animation.GLProxy;
+import com.fiskmods.heroes.client.model.ModelBipedMultiLayer;
+import com.fiskmods.heroes.client.render.SHRenderTypes;
+import com.fiskmods.heroes.client.render.hero.effect.js.EffectAccess;
+import com.fiskmods.heroes.client.render.hero.effect.js.EffectRenderState;
+import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectMetalHeat;
+import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectOverlay;
+import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectPipeline;
+import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectRenderer;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import com.fiskmods.heroes.client.animation.fsk.BodyAnimation;
 import com.fiskmods.heroes.client.pack.js.hero.AnimationHolder;
 import com.fiskmods.heroes.client.pack.js.hero.HolderAccess;
@@ -29,6 +41,7 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceProvider;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -70,6 +83,49 @@ class HeroRenderersTest {
       assertTrue(failures.isEmpty(), "renderers com erro:\n" + String.join("\n", failures));
       // 130 scripts, menos os 16 externos e os 3 que só servem de base (hero_basic, iron_man_base, killer_frost_base, spider_man_base)
       assertTrue(loaded >= 100, "só " + loaded + " renderers carregaram");
+   }
+
+   /** Fase 5: cada herói acha a textura do próprio traje (sem ela, a peça cai na armadura vanilla). */
+   @Test
+   void allSuitTexturesExist() throws Exception {
+      List<String> missing = new ArrayList<>();
+      int checked = 0;
+      for (HeroIteration iter : HeroIteration.getValues()) {
+         JSHeroRenderer js;
+         try {
+            js = JSHeroRenderer.READER.read(RESOURCES, iter.getRegistryName(), iter.getName());
+         } catch (FileNotFoundException e) {
+            continue;
+         }
+
+         js.load(RESOURCES);
+         // todas as texturas do loadTextures (menos as compostas .tx.json, que o load() ainda tira)
+         for (String key : js.getResources().getResourceKeys()) {
+            ResourceLocation location = js.getResources().getResource(null, ItemStack.EMPTY, key);
+            checked++;
+            if (location == null || RESOURCES.getResource(location).isEmpty()) {
+               missing.add(iter.getName() + " \"" + key + "\": " + location);
+            }
+         }
+
+         // e a textura que o setTexture escolhe para cada peça (com o jogador nulo; os scripts que olham o
+         // equipamento do jogador não rodam sem um de verdade e ficam de fora)
+         for (SlotType slot : SlotType.values()) {
+            ResourceLocation location;
+            try {
+               location = texture(js, slot);
+            } catch (RuntimeException e) {
+               break;
+            }
+
+            if (location == null) {
+               missing.add(iter.getName() + " " + slot + ": sem textura (cai na armadura vanilla)");
+            }
+         }
+      }
+
+      assertTrue(missing.isEmpty(), "texturas de traje que faltam:\n" + String.join("\n", missing));
+      assertTrue(checked >= 380, "só " + checked + " texturas conferidas");
    }
 
    @Test
@@ -186,6 +242,100 @@ class HeroRenderersTest {
       assertEquals(0xFF4D00, PropAccess.getTrail(trail).lightning.get().getColor(), "o rastro do Flash não é o lightning_gold");
    }
 
+   /**
+    * Efeitos: o overlay do visor do Raio Negro vira um efeito de verdade e o render() do capacete o põe na fila da
+    * peça (só com a fila aberta, como no render de um jogador). O metal_heat do Cidadão de Aço desenha, na passada de
+    * brilho, a textura "metal" somada (aditiva) só em cima do traje (profundidade igual, sem escrever), na cor do calor.
+    */
+   @Test
+   void effectsQueueAndRenderWithTheirState() throws Exception {
+      HeroIteration lightning = HeroIteration.get("fiskheroes:black_lightning");
+      JSHeroRenderer js = JSHeroRenderer.READER.read(RESOURCES, lightning.getRegistryName(), lightning.getName());
+      js.load(RESOURCES);
+      HeroRendererJS renderer = new HeroRendererJS("fiskheroes", js);
+      assertTrue(js.effects.stream().anyMatch(HeroEffectOverlay.class::isInstance), "o overlay do Raio Negro ainda é stub");
+
+      renderer.preRender(null, SlotType.HELMET.ordinal(), false); // sem fila aberta: não guarda nada
+      HeroEffectPipeline.State state = HeroEffectPipeline.push();
+      try {
+         renderer.preRender(null, SlotType.HELMET.ordinal(), false);
+         renderer.preRender(null, SlotType.CHESTPLATE.ordinal(), false);
+         assertEquals(1, state.get(SlotType.HELMET.ordinal()).size(), "o visor não entrou na fila do capacete");
+         assertTrue(state.get(SlotType.CHESTPLATE.ordinal()).isEmpty());
+         assertEquals(SlotType.CHESTPLATE.ordinal(), state.lastSlot);
+      } finally {
+         HeroEffectPipeline.pop();
+      }
+
+      HeroIteration steel = HeroIteration.get("fiskheroes:citizen_steel");
+      JSHeroRenderer steelJs = JSHeroRenderer.READER.read(RESOURCES, steel.getRegistryName(), steel.getName());
+      steelJs.load(RESOURCES);
+      HeroRendererJS steelRenderer = new HeroRendererJS("fiskheroes", steelJs);
+      HeroEffectMetalHeat heat = (HeroEffectMetalHeat)steelJs.effects.stream().filter(HeroEffectMetalHeat.class::isInstance).findFirst().orElseThrow();
+      state = HeroEffectPipeline.push();
+      try {
+         EffectAccess.contextualize(heat, steelRenderer);
+         steelRenderer.renderSlot = SlotType.CHESTPLATE.ordinal();
+         heat.opacity = 0.5F;
+         heat.render();
+         List<HeroEffectRenderer> queue = state.get(SlotType.CHESTPLATE.ordinal());
+         assertEquals(1, queue.size());
+
+         List<RenderType> types = new ArrayList<>();
+         List<Integer> colors = new ArrayList<>();
+         MultiBufferSource buffers = type -> {
+            types.add(type);
+            return new VertexConsumer() {
+               @Override
+               public VertexConsumer addVertex(float x, float y, float z) {
+                  return this;
+               }
+
+               @Override
+               public VertexConsumer setColor(int r, int g, int b, int a) {
+                  colors.add(a << 24 | r << 16 | g << 8 | b);
+                  return this;
+               }
+
+               @Override
+               public VertexConsumer setUv(float u, float v) {
+                  return this;
+               }
+
+               @Override
+               public VertexConsumer setUv1(int u, int v) {
+                  return this;
+               }
+
+               @Override
+               public VertexConsumer setUv2(int u, int v) {
+                  return this;
+               }
+
+               @Override
+               public VertexConsumer setNormal(float x, float y, float z) {
+                  return this;
+               }
+            };
+         };
+         ResourceLocation layer1 = ResourceLocation.parse("fiskheroes:textures/heroes/citizen_steel_layer1.png");
+         ResourceLocation metal = ResourceLocation.parse("fiskheroes:textures/heroes/citizen_steel_metal.png");
+         ModelBipedMultiLayer model = new ModelBipedMultiLayer(ModelBipedMultiLayer.createLayer().bakeRoot());
+         EffectRenderState.current = new EffectRenderState(new PoseStack(), buffers, 0, 0).reset(false, layer1);
+         steelRenderer.renderEffects(queue, model, null, SlotType.CHESTPLATE.ordinal(), HeroRenderer.Pass.BASE);
+         assertTrue(types.isEmpty(), "o metal_heat desenhou na passada normal");
+
+         EffectRenderState.current.reset(true, layer1);
+         steelRenderer.renderEffects(queue, model, null, SlotType.CHESTPLATE.ordinal(), HeroRenderer.Pass.GLOW);
+         assertEquals(List.of(SHRenderTypes.heroEffect(metal, true, true, true, false, false)), List.copyOf(new java.util.LinkedHashSet<>(types)));
+         assertEquals(0x7FFFBF7F, colors.get(0), "cor do calor com metade da opacidade");
+         assertTrue(EffectRenderState.current.depthMask && !EffectRenderState.current.additive, "o metal_heat não devolveu o estado");
+      } finally {
+         EffectRenderState.current = null;
+         HeroEffectPipeline.pop();
+      }
+   }
+
    /** Os Mixins de cliente das animações se aplicam (com defaultRequire = 1, uma injeção que não acha o alvo quebra aqui). */
    @Test
    void animationMixinsApply() throws Exception {
@@ -198,7 +348,7 @@ class HeroRenderersTest {
    }
 
    private static ResourceLocation texture(JSHeroRenderer js, SlotType slot) {
-      return js.getResources().getResource(null, (net.minecraft.world.item.ItemStack)null, js.texture.apply(JSPlayer.NULL, slot.name()));
+      return js.getResources().getResource(null, (ItemStack)null, js.texture.apply(JSPlayer.NULL, slot.name()));
    }
 
    private static boolean[] shown(JSHeroRenderer js, SlotType slot) {

@@ -5,6 +5,9 @@ import com.fiskmods.heroes.client.keybinds.SHKeyBinds;
 import com.fiskmods.heroes.common.config.SHConfig;
 import com.fiskmods.heroes.common.event.ClientEventHandler;
 import com.fiskmods.heroes.client.model.ModelBipedMultiLayer;
+import com.fiskmods.heroes.client.render.hero.HeroEffectLayer;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.resources.PlayerSkin;
 import com.fiskmods.heroes.client.render.effect.EffectTrail;
 import com.fiskmods.heroes.client.render.hero.HeroArmorClientExtensions;
 import com.fiskmods.heroes.client.render.hero.property.RenderProps;
@@ -54,6 +57,14 @@ public class FiskHeroesClient {
         // reload de recursos (F3+T). Port: era o SHResourceHandler (IResourceManagerReloadListener) do 1.7.10.
         modBus.addListener(EntityRenderersEvent.RegisterLayerDefinitions.class,
                 e -> e.registerLayerDefinition(ModelBipedMultiLayer.LAYER, ModelBipedMultiLayer::createLayer));
+        // Efeitos dos renderers e luzes dos trajes, numa camada do jogador depois da armadura (Fase 5).
+        modBus.addListener(EntityRenderersEvent.AddLayers.class, e -> {
+            for (PlayerSkin.Model skin : e.getSkins()) {
+                if (e.getSkin(skin) instanceof PlayerRenderer renderer) {
+                    renderer.addLayer(new HeroEffectLayer(renderer));
+                }
+            }
+        });
         modBus.addListener(RegisterClientExtensionsEvent.class, e -> {
             for (var piece : ModItems.heroArmor) {
                 e.registerItem(HeroArmorClientExtensions.INSTANCE, piece.get());

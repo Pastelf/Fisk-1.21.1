@@ -7,6 +7,13 @@ import com.fiskmods.heroes.client.animation.fsk.BodyAnimation;
 import com.fiskmods.heroes.client.pack.js.hero.AnimationHolder;
 import com.fiskmods.heroes.client.pack.js.hero.HolderAccess;
 import com.fiskmods.heroes.client.pack.json.hero.BodyPart;
+import com.fiskmods.heroes.client.model.ModelBipedMultiLayer;
+import com.fiskmods.heroes.client.render.hero.effect.js.EffectAccess;
+import com.fiskmods.heroes.client.render.hero.effect.js.EffectRenderState;
+import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectJS;
+import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectPipeline;
+import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectRenderer;
+import java.util.List;
 import com.fiskmods.heroes.client.render.hero.property.HeroRenderProp;
 import com.fiskmods.heroes.client.render.hero.property.PropAccess;
 import com.fiskmods.heroes.common.PrioritizedExecutor;
@@ -34,9 +41,10 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Renderer de traje feito por um script de renderers/heroes/.
- * STUB(port): textura, partes visíveis, ícones, o render() do script, as propriedades, o tick do cliente e as
- * animações do corpo (applyAngles, applyRotations) já valem. O baú de 1º de abril (HeroEffectChest), o pipeline de
- * efeitos (postRenderBody/postRenderArm) e as animações em 1ª pessoa e de evento entram nas próximas camadas da Fase 5.
+ * STUB(port): textura, luzes, partes visíveis, ícones, o render() do script, os efeitos (commitEffect/renderEffects,
+ * desenhados pela HeroEffectLayer), as propriedades, o tick do cliente e as animações do corpo já valem. O baú de 1º
+ * de abril (HeroEffectChest), os efeitos no braço em 1ª pessoa (postRenderArm) e as animações em 1ª pessoa e de
+ * evento entram nas próximas camadas da Fase 5.
  * Port: um erro numa animação para o renderer como um erro no render() (no original, a exceção subia para o render).
  */
 public class HeroRendererJS extends HeroRenderer {
@@ -106,7 +114,19 @@ public class HeroRendererJS extends HeroRenderer {
          }
       } else {
          try {
+            this.renderSlot = slot;
+            for (Object effect : this.js.effects) {
+               if (effect instanceof HeroEffectJS e) {
+                  EffectAccess.contextualize(e, this);
+               }
+            }
+
+            if (!HeroEffectPipeline.isEmpty()) {
+               HeroEffectPipeline.get().lastSlot = slot;
+            }
+
             this.js.getScript().invoke("render", JSEntity.wrap(entity), SlotType.values()[slot].name(), hand);
+            // STUB(port): o baú de 1º de abril (this.chest, HeroEffectChest) entra com o efeito chest
          } catch (ScriptException | NoSuchMethodException e) {
             this.caughtException = e;
             e.printStackTrace();
@@ -225,6 +245,32 @@ public class HeroRendererJS extends HeroRenderer {
                (anim, data) -> anim.apply(motion, look, gl, scale, limbSwing, limbSwingAmount, ticks, renderYawOffset, rotationYaw, rotationPitch, data)
             );
             ANIMATIONS.run();
+         } catch (RuntimeException e) {
+            this.caughtException = e;
+            e.printStackTrace();
+         }
+      }
+   }
+
+   /** Põe o efeito na fila da peça que está sendo desenhada (ou na fila do fim, para os transparentes). */
+   public void commitEffect(HeroEffectRenderer effect, boolean last) {
+      if (!HeroEffectPipeline.isEmpty()) {
+         HeroEffectPipeline.get().commit(effect, this.renderSlot, last);
+      }
+   }
+
+   /**
+    * Desenha uma fila de efeitos na passada dada, com o modelo já com as partes da peça. Era o postRenderBody do
+    * original; o "runnable" de cada efeito desenha o modelo com o estado do momento (EffectRenderState).
+    */
+   public void renderEffects(List<HeroEffectRenderer> effects, ModelBipedMultiLayer model, Entity entity, int slot, int pass) {
+      if (this.caughtException == null && !effects.isEmpty()) {
+         try {
+            SlotType slotType = SlotType.values()[slot];
+            EffectRenderState state = EffectRenderState.current;
+            this.renderSlot = slot;
+            model.renderer = this;
+            effects.forEach(t -> t.render(this, model, entity, pass, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0625F, false, slotType, () -> state.renderModel(model)));
          } catch (RuntimeException e) {
             this.caughtException = e;
             e.printStackTrace();

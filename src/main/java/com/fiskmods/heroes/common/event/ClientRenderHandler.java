@@ -16,6 +16,7 @@ import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import com.fiskmods.heroes.FiskHeroes;
 import com.fiskmods.heroes.client.pack.json.hero.BodyPart;
 import com.fiskmods.heroes.client.render.hero.HeroRenderer;
+import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectPipeline;
 import com.fiskmods.heroes.common.hero.HeroIteration;
 import com.fiskmods.heroes.common.hero.HeroTracker;
 import net.minecraft.client.model.PlayerModel;
@@ -87,6 +88,20 @@ public enum ClientRenderHandler {
     * antes deste evento), então não é preciso desfazer no Post.
     * STUB(port): o resto do onRenderPlayerPre (invisibilidade, forma de sombra, opacidade, item duplo) e o Post.
     */
+   /**
+    * Abre a fila de efeitos dos renderers para este jogador (o push do RenderPlayer do original). Na prioridade mais
+    * baixa, para só abrir se ninguém cancelou o render (cancelado, o Post não vem e a fila não fecharia).
+    */
+   @SubscribeEvent(priority = EventPriority.LOWEST)
+   public void onRenderPlayerPushEffects(RenderPlayerEvent.Pre event) {
+      HeroEffectPipeline.push();
+   }
+
+   @SubscribeEvent
+   public void onRenderPlayerPost(RenderPlayerEvent.Post event) {
+      HeroEffectPipeline.pop();
+   }
+
    @SubscribeEvent
    public void onRenderPlayerPre(RenderPlayerEvent.Pre event) {
       Player player = event.getEntity();

@@ -8,6 +8,8 @@ import com.fiskmods.heroes.client.pack.js.hero.StubResource;
 import com.fiskmods.heroes.client.pack.js.hero.TickableResource;
 import com.fiskmods.heroes.client.render.hero.property.HeroRenderProp;
 import com.fiskmods.heroes.client.render.hero.property.RenderProps;
+import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectJS;
+import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffects;
 import com.fiskmods.heroes.client.pack.json.hero.BodyPart;
 import com.fiskmods.heroes.client.pack.json.hero.ResourceMap;
 import com.fiskmods.heroes.client.pack.json.hero.SlotType;
@@ -28,9 +30,9 @@ import net.minecraft.server.packs.resources.ResourceProvider;
 
 /**
  * O objeto que os scripts de renderer recebem em init(renderer).
- * STUB(port): efeitos (HeroEffectJS), propriedades (HeroRenderProp) e eventos de animação (AnimationEventHolder)
- * ainda são {@link StubResource}s (Fase 5): os nomes são conferidos como no original e as chamadas são aceitas, mas
- * nada é desenhado. As animações (AnimationHolder) já são de verdade.
+ * STUB(port): os efeitos (HeroEffectJS) e as propriedades (HeroRenderProp) ainda não portados e os eventos de
+ * animação (AnimationEventHolder) são {@link StubResource}s (Fase 5): os nomes são conferidos como no original e as
+ * chamadas são aceitas, mas nada é desenhado. As animações (AnimationHolder) já são de verdade.
  */
 @Accessor
 public class JSHeroRenderer extends JSRendererClass<JSHeroRenderer> {
@@ -176,9 +178,17 @@ public class JSHeroRenderer extends JSRendererClass<JSHeroRenderer> {
          throw new IllegalArgumentException(String.format("Unknown hero effect '%s'", key));
       }
 
-      // STUB(port): HeroEffectJS.create(key) (Fase 5)
-      Object effect = new StubResource("EFFECT", key);
+      HeroEffects.register();
+      if (!HeroEffectJS.isRegistered(key)) {
+         Object effect = new StubResource("EFFECT", key); // STUB(port): efeito ainda não portado (ver HeroEffects)
+         this.effects.add(effect);
+         return effect;
+      }
+
+      HeroEffectJS effect = HeroEffectJS.create(key);
       this.effects.add(effect);
+      this.initQueue.add(effect);
+      this.loadQueue.add(effect);
       return effect;
    }
 

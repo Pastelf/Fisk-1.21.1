@@ -18,6 +18,8 @@ import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import com.fiskmods.heroes.client.pack.json.hero.BodyPart;
+import com.fiskmods.heroes.client.pack.json.hero.MultiTexture;
+import com.fiskmods.heroes.client.render.hero.effect.js.EffectRenderState;
 import com.fiskmods.heroes.common.entity.player.DisplayEntity;
 import com.fiskmods.heroes.common.hero.HeroIteration;
 import com.fiskmods.heroes.pack.HeroPackLoader;
@@ -32,16 +34,18 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * O renderer de um traje. O DEFAULT (sem textura) é usado por quem não tem renderer.
- * STUB(port): só o que o traje no corpo usa: textura, partes visíveis e o render() do script. Ficam para as próximas
- * camadas da Fase 5: luzes (getLightsTexture com a passada de brilho), opacidade, efeitos (HeroEffectJson/JS),
- * propriedades (HeroRenderProp), as animações em 1ª pessoa e de evento (applyFirstPerson, applyAnimation), o tick do
- * cliente e as passadas (Pass). Port: o modelo não fica mais em cada renderer (ver ModelBipedMultiLayer.get).
+ * STUB(port): textura, luzes, partes visíveis, o render() do script, as passadas (Pass) e as texturas dos efeitos
+ * (bindTexture) já valem. Ficam para as próximas camadas da Fase 5: opacidade, os efeitos do formato antigo em JSON
+ * (HeroEffectJson) e as animações em 1ª pessoa e de evento (applyFirstPerson, applyAnimation). Port: o modelo não
+ * fica mais em cada renderer (ver ModelBipedMultiLayer.get).
  */
 public class HeroRenderer {
    public static final Map<String, HeroRenderer> REGISTRY = new HashMap<>();
    public static final HeroRenderer DEFAULT = new HeroRenderer("fiskheroes");
    public final String domain;
    protected ResourceLocation[][] defaultTex = new ResourceLocation[4][2];
+   /** A peça sendo desenhada agora (no original, o model.armorSlot do modelo do renderer). */
+   public int renderSlot;
 
    public static void register(String key, HeroRenderer value) {
       REGISTRY.put(key, value);
@@ -87,7 +91,7 @@ public class HeroRenderer {
    }
 
    /** Mostra no modelo só as partes que este traje pede para a peça. A segunda camada acompanha a parte de base. */
-   public void setupRenderLayers(ModelBipedMultiLayer model, int slot) {
+   public void setupRenderLayers(HumanoidModel<?> model, int slot) {
       for (BodyPart part : BodyPart.values()) {
          part.getPart(model).visible = this.showModel(part, slot);
       }
@@ -181,7 +185,59 @@ public class HeroRenderer {
    ) {
    }
 
+   public boolean isPassTextured(int pass) {
+      return pass == Pass.OVERLAY || pass != Pass.GLOW || this.getDefaultTexture(pass) != null;
+   }
+
+   /** Port: a peça é a que está sendo desenhada (renderSlot); no original era o model.armorSlot do modelo do renderer. */
    public ResourceLocation getDefaultTexture(int pass) {
-      return pass == 0 || pass == 1 ? this.defaultTex[0][pass] : null;
+      if (pass == Pass.OVERLAY) {
+         pass = Pass.BASE;
+      }
+
+      return Pass.isTexturePass(pass) ? this.defaultTex[this.renderSlot][pass] : null;
+   }
+
+   /** Port: "ligar" a textura muda o estado do efeito que está sendo desenhado (EffectRenderState), no lugar do GL. */
+   public void bindDefaultTexture(int pass) {
+      ResourceLocation location = this.getDefaultTexture(pass);
+      if (location != null && EffectRenderState.current != null) {
+         EffectRenderState.current.texture = location;
+      }
+   }
+
+   public void bindTexture(Entity entity, String key, int pass) {
+      if (pass == Pass.OVERLAY) {
+         pass = Pass.BASE;
+      }
+
+      if (Pass.isTexturePass(pass)) {
+         if (key == null) {
+            this.bindDefaultTexture(pass);
+            return;
+         }
+
+         ResourceLocation location = this.getResource(entity, ItemStack.EMPTY, key);
+         if (location != null && EffectRenderState.current != null) {
+            EffectRenderState.current.texture = location;
+         }
+      }
+   }
+
+   public void bindTexture(Entity entity, MultiTexture key, int pass) {
+      this.bindTexture(entity, key.get(pass), pass);
+   }
+
+   /** As passadas de render. Port: o detectPass (ler o estado do GL) saiu; quem desenha já sabe a passada. */
+   public interface Pass {
+      int BASE = 0;
+      int GLOW = 1;
+      int ENCHANTMENT = 2;
+      int HURT = 3;
+      int OVERLAY = 4;
+
+      static boolean isTexturePass(int pass) {
+         return pass == BASE || pass == GLOW;
+      }
    }
 }
