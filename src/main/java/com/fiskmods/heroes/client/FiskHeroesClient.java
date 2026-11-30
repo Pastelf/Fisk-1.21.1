@@ -5,7 +5,9 @@ import com.fiskmods.heroes.client.keybinds.SHKeyBinds;
 import com.fiskmods.heroes.common.config.SHConfig;
 import com.fiskmods.heroes.common.event.ClientEventHandler;
 import com.fiskmods.heroes.client.model.ModelBipedMultiLayer;
+import com.fiskmods.heroes.client.render.hero.HeroArmorItemModel;
 import com.fiskmods.heroes.client.render.hero.HeroEffectLayer;
+import net.neoforged.neoforge.client.event.ModelEvent;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.resources.PlayerSkin;
 import com.fiskmods.heroes.client.render.effect.EffectTrail;
@@ -65,6 +67,9 @@ public class FiskHeroesClient {
                 }
             }
         });
+        // Ícones dos trajes no inventário, por herói (setItemIcons dos renderers).
+        modBus.addListener(ModelEvent.RegisterAdditional.class, HeroArmorItemModel::registerAdditional);
+        modBus.addListener(ModelEvent.ModifyBakingResult.class, HeroArmorItemModel::modifyBakingResult);
         modBus.addListener(RegisterClientExtensionsEvent.class, e -> {
             for (var piece : ModItems.heroArmor) {
                 e.registerItem(HeroArmorClientExtensions.INSTANCE, piece.get());

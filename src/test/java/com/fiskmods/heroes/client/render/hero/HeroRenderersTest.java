@@ -128,6 +128,43 @@ class HeroRenderersTest {
       assertTrue(checked >= 380, "só " + checked + " texturas conferidas");
    }
 
+   /** Fase 5: o ícone que cada herói pede para cada peça (setItemIcons) tem a textura e o modelo de item. */
+   @Test
+   void allItemIconsExist() throws Exception {
+      List<String> missing = new ArrayList<>();
+      int checked = 0;
+      for (HeroIteration iter : HeroIteration.getValues()) {
+         JSHeroRenderer js;
+         try {
+            js = JSHeroRenderer.READER.read(RESOURCES, iter.getRegistryName(), iter.getName());
+         } catch (FileNotFoundException e) {
+            continue;
+         }
+
+         for (SlotType slot : SlotType.values()) {
+            if (!iter.hero.hasPieceOfSet(slot.ordinal())) {
+               continue; // o herói não tem esta peça
+            }
+
+            String icon = js.itemIcons[slot.ordinal()];
+            if (icon == null) {
+               missing.add(iter.getName() + " " + slot + ": sem ícone");
+               continue;
+            }
+
+            String name = String.format(icon, iter.getRegistryName().getPath());
+            checked++;
+            if (RESOURCES.getResource(ResourceLocation.parse("fiskheroes:textures/item/heroes/" + name + ".png")).isEmpty()
+               || RESOURCES.getResource(ResourceLocation.parse("fiskheroes:models/item/heroes/" + name + ".json")).isEmpty()) {
+               missing.add(iter.getName() + " " + slot + ": " + name);
+            }
+         }
+      }
+
+      assertTrue(missing.isEmpty(), "ícones que faltam:\n" + String.join("\n", missing));
+      assertTrue(checked >= 380, "só " + checked + " ícones conferidos");
+   }
+
    @Test
    void flashPicksTexturesAndParts() throws Exception {
       HeroIteration flash = HeroIteration.get("fiskheroes:the_flash");
