@@ -113,7 +113,7 @@ Convenções do port:
 - Cada camada termina com `gradlew build test` passando, e vira um commit.
 
 ### Fase 4: primeiro marco jogável
-- [x] Um herói completo funcionando (Flash: supervelocidade + traje renderizado): completo com a Fase 5 (traje, animações, rastro e tremor), confirmado no jogo em 30/11/2026. O traje no corpo depende da renderização (Fase 5); aqui o foco é o Flash jogável.
+- [x] Um herói completo funcionando (Flash: supervelocidade + traje renderizado): completo com a Fase 5 (traje, animações, rastro e tremor), confirmado no jogo em 30/11/2026.
 
 #### Ordem de trabalho da Fase 4
 1. [x] Accessors de JS (`pack/accessor`): `JSEntity`, `JSEntityGeneric`, `JSEntityLiving`, `JSPlayer` e os tipos de entidade (`AccessorType`, animal, ovelha, esqueleto, slime, domesticável...), `JSDataManager`, `JSWorld`, `JSBlock`, `JSLocation`, `JSItem`, `JSNBT`/`JSNBTList`, `JSDamageSource`, `JSTeam`, `JSPower`, mais `DisplayEntity`. Sem isso o tick e as funções dos scripts (por exemplo o `speedster_base.tick` do Flash) não rodam. Teste `ScriptCallsTest`: chama as 194 funções que os scripts dos 67 heróis registram, e confere que todo método que os scripts de dados chamam existe na API.
