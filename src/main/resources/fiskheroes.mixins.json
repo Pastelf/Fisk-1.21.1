@@ -3,7 +3,9 @@
   "minVersion": "0.8",
   "package": "com.fiskmods.heroes.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": [],
+  "mixins": [
+    "MixinFoodData"
+  ],
   "client": [],
   "server": [],
   "injectors": {

@@ -1,5 +1,22 @@
 package com.fiskmods.heroes.common.event.hero;
 
+import com.fiskmods.heroes.common.hero.HeroTracker;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.util.Mth;
+import com.fiskmods.heroes.util.FiskServerUtils;
+import com.fiskmods.heroes.common.predicate.SHPredicates;
+import com.fiskmods.heroes.common.hero.power.prop.Leaping;
+import com.fiskmods.heroes.common.hero.power.PowerProperty;
+import com.fiskmods.heroes.common.hero.power.ModifierEntry;
+import com.fiskmods.heroes.common.entity.attribute.ArmorAttribute;
+import com.fiskmods.heroes.client.pack.json.sound.SoundTrigger;
+import com.fiskmods.heroes.asm.ASMHooks;
 import com.fiskmods.heroes.common.config.Rule;
 import com.fiskmods.heroes.common.data.SHEntityData;
 import com.fiskmods.heroes.common.data.type.CooldownContainer;
@@ -150,6 +167,175 @@ public enum CommonSuitHandler {
       }
    }
 
-   // STUB(port): comportamento ainda não portado: onLivingAttackFirst, onLivingAttack, onLivingHurt, onLivingJump e
-   // onLivingFall (dano, pulo e queda: camada 3 da Fase 4)
+   /**
+    * Port: o LivingAttackEvent (cancelar o dano) e o LivingHurtEvent (mudar o valor) da 1.7.10 viraram o
+    * LivingIncomingDamageEvent da NeoForge, que vem antes da armadura. As três etapas do original continuam na mesma
+    * ordem, pela prioridade dos handlers.
+    */
+   @SubscribeEvent(priority = EventPriority.HIGHEST)
+   public void onLivingAttackFirst(LivingIncomingDamageEvent event) {
+      if (event.getSource().getEntity() instanceof LivingEntity attacker) {
+         HeroIteration iter = HeroTracker.iter(attacker);
+         if (iter != null && FiskServerUtils.isMeleeDamage(event.getSource())) {
+            boolean flag = Vars.SHIELD_BLOCKING.get(attacker) || Vars.SHADOWFORM.get(attacker);
+            if (!flag
+               && (
+                  Vars.INTANGIBLE.get(attacker) && SHPredicates.ABSOLUTE_INTANGIBILITY.test(attacker, iter) && Modifier.INTANGIBILITY.isActive(attacker)
+                     || SHHelper.hasLeftClickKey(attacker, iter.hero)
+               )) {
+               flag = true;
+            }
+
+            if (flag) {
+               event.setCanceled(true);
+            }
+            // STUB(port): mobs com traje (Homem de Ferro, hologramas) refaziam o golpe com SHHelper.attackEntityMelee e os
+            // DamageSources do mod (IExtendedDamage); voltam com essas entidades.
+         }
+      }
+   }
+
+   @SubscribeEvent(priority = EventPriority.HIGH)
+   public void onLivingAttack(LivingIncomingDamageEvent event) {
+      LivingEntity entity = event.getEntity();
+      Hero hero = HeroTracker.get(entity);
+      if (hero != null && !hero.canTakeDamage(entity, FiskServerUtils.getAttacker(event.getSource()), event.getSource(), event.getAmount())) {
+         event.setCanceled(true);
+      }
+   }
+
+   @SubscribeEvent
+   public void onLivingHurt(LivingIncomingDamageEvent event) {
+      LivingEntity target = event.getEntity();
+      LivingEntity attacker = FiskServerUtils.getAttacker(event.getSource());
+      float originalAmount = event.getAmount();
+      float amount = originalAmount;
+      if (attacker != null) {
+         Hero heroA = HeroTracker.get(attacker);
+         if (heroA != null) {
+            boolean flag = FiskServerUtils.isMeleeDamage(event.getSource());
+            float knockback = 0.0F;
+            if (flag) {
+               float i = SHHelper.getKnockback(attacker, target, event.getSource());
+               amount = SHHelper.scaleMeleeDamage(attacker, heroA, target, event.getSource(), amount);
+               if (attacker.isSprinting()) {
+                  i++;
+                  if (Vars.SPEEDING.get(attacker)) {
+                     i += Vars.SPEED.get(attacker);
+                  }
+               }
+               // STUB(port): com um gancho (EntityGrapplingHook) preso no alvo, +4 de empurrão e +25% de dano.
+
+               knockback = ArmorAttribute.KNOCKBACK.get(attacker, heroA, i);
+            }
+
+            amount = heroA.damageDealt(attacker, target, event.getSource(), amount, originalAmount);
+            if (flag) {
+               if (knockback != 0.0F) {
+                  target.push(
+                     (double)(-Mth.sin(attacker.getYRot() * (float) Math.PI / 180.0F) * knockback) * 0.5,
+                     0.0,
+                     (double)(Mth.cos(attacker.getYRot() * (float) Math.PI / 180.0F) * knockback) * 0.5
+                  );
+               }
+
+               // Port: o original refazia o crítico (×1,5 caindo) porque sobrescrevia o dano do vanilla; aqui o crítico
+               // do vanilla já está no valor (ver SHHelper.scaleMeleeDamage).
+
+               if (!attacker.level().isClientSide) {
+                  heroA.dispatchSoundAtEntity(attacker, SoundTrigger.PUNCH);
+               }
+            }
+         }
+      }
+
+      if (HeroTracker.isTracking(target)) {
+         Hero heroT = HeroTracker.get(target);
+         float mult = SHHelper.getDamageMult(target, event.getSource());
+         if (heroT != null) {
+            amount = heroT.damageTaken(target, attacker, event.getSource(), amount, originalAmount);
+            if (!target.level().isClientSide) {
+               heroT.dispatchSoundAtEntity(target, SoundTrigger.HURT);
+            }
+         }
+
+         if (mult > 0.0F) {
+            if (heroT != null) {
+               mult = 1.0F - heroT.damageReduction(target, event.getSource(), 1.0F - mult);
+            }
+
+            amount *= mult;
+         }
+
+         if (amount > 0.0F) {
+            Vars.TIME_SINCE_DAMAGED.set(target, (short)0).sync();
+            if (Vars.LIGHTSOUT.get(target)) {
+               Vars.LIGHTSOUT_TIMER.set(target, Float.valueOf(0.0F)).sync();
+            }
+         }
+      }
+
+      if (amount != originalAmount) {
+         event.setAmount(amount);
+      }
+   }
+
+   @SubscribeEvent
+   public void onLivingJump(LivingEvent.LivingJumpEvent event) {
+      LivingEntity entity = event.getEntity();
+      if (HeroTracker.isTracking(entity)) {
+         HeroIteration iter = HeroTracker.iter(entity);
+         float scale = ASMHooks.getStrengthScale(entity);
+         if (iter != null) {
+            ModifierEntry e;
+            if (entity.isSprinting() && (e = iter.hero.getEnabledModifier(entity, Modifier.LEAPING)) != null) {
+               Leaping leaping = e.get(PowerProperty.LEAP_AMOUNT);
+               // Port: moveFlying(strafe, forward, f) virou moveRelative(f, (strafe, 0, forward)).
+               entity.moveRelative(leaping.getForward() * scale, new Vec3((double)entity.xxa, 0.0, (double)entity.zza));
+               entity.setDeltaMovement(entity.getDeltaMovement().add(0.0, (double)(leaping.getUp() * scale), 0.0));
+               if (!entity.level().isClientSide) {
+                  e.dispatchSoundAtEntity(entity, SoundTrigger.LEAP);
+               }
+            }
+
+            entity.setDeltaMovement(entity.getDeltaMovement().add(0.0, 0.15 * (double)(ArmorAttribute.JUMP_HEIGHT.get(entity, iter.hero, 1.0F) - 1.0F), 0.0));
+         }
+
+         entity.setDeltaMovement(entity.getDeltaMovement().add(0.0, 0.185 * (double)(scale - 1.0F), 0.0));
+         // STUB(port): o pulo durante o balanço na teia (animação SWING_LEAP e MessagePlayAnimation) volta com a teia.
+         if (iter != null && !entity.level().isClientSide) {
+            iter.hero.dispatchSoundAtEntity(entity, SoundTrigger.JUMP);
+         }
+      }
+   }
+
+   @SubscribeEvent
+   public void onLivingFall(LivingFallEvent event) {
+      LivingEntity entity = event.getEntity();
+      if (HeroTracker.isTracking(entity)) {
+         Hero hero = HeroTracker.get(entity);
+         if (hero != null && hero.hasEnabledModifier(entity, Modifier.FLIGHT)) {
+            event.setCanceled(true);
+            return;
+         }
+
+         float distance = ArmorAttribute.FALL_RESISTANCE.get(entity, hero, event.getDistance());
+         float scale = Vars.SCALE.get(entity);
+         if (scale > 1.0F) {
+            distance /= scale;
+         }
+
+         event.setDistance(distance);
+         if (!entity.level().isClientSide) {
+            // Port: era hero == Heroes.deadpool_xmen.
+            if (distance > 0.0F && entity instanceof Player && hero != null && "fiskheroes:deadpool_xmen".equals(hero.getName())) {
+               Vars.SUPERHERO_LANDING.set(entity, true);
+            }
+
+            if (hero != null) {
+               hero.dispatchSoundAtEntity(entity, SoundTrigger.LAND);
+            }
+         }
+      }
+   }
 }

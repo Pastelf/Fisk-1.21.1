@@ -1,5 +1,6 @@
 package com.fiskmods.heroes;
 
+import com.fiskmods.heroes.common.event.hero.CommonSuitHandler;
 import com.fiskmods.heroes.client.particle.SHParticles;
 import com.fiskmods.heroes.client.sound.SHSounds;
 import com.fiskmods.heroes.common.SHCreativeTabs;
@@ -72,6 +73,7 @@ public class FiskHeroes {
         NeoForge.EVENT_BUS.register(DataEventHandler.INSTANCE);
         NeoForge.EVENT_BUS.register(CommonEntityHandler.INSTANCE);
         NeoForge.EVENT_BUS.register(CommonEventHandler.INSTANCE);
+        NeoForge.EVENT_BUS.register(CommonSuitHandler.INSTANCE);
         modBus.addListener(FiskHeroes::commonSetup);
 
         container.registerConfig(ModConfig.Type.SERVER, SHConfig.SERVER_SPEC);

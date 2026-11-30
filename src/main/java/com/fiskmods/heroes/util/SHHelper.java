@@ -1,5 +1,14 @@
 package com.fiskmods.heroes.util;
 
+import com.fiskmods.heroes.common.entity.attribute.SHAttributes;
+import com.fiskmods.heroes.common.entity.attribute.ArmorAttribute;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.damagesource.DamageSource;
 import com.google.common.base.Strings;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -125,5 +134,100 @@ public class SHHelper {
       } else {
          return 1.0F;
       }
+   }
+
+   public static float getDamageMult(LivingEntity entity, DamageSource source) {
+      Hero hero = HeroTracker.get(entity);
+      if (hero == null) {
+         return 1.0F;
+      } else {
+         float f = SHAttributes.getArmorProtection(entity, hero);
+         // Port: comparava os DamageSources fixos da 1.7.10 (onFire, lava, magic) e o tipo "indirectMagic".
+         if (!source.is(DamageTypes.INDIRECT_MAGIC)) {
+            if (!source.is(DamageTypes.ON_FIRE) && !source.is(DamageTypes.LAVA) && !source.is(DamageTypes.MAGIC)) {
+               if (source.is(DamageTypeTags.BYPASSES_ARMOR)) {
+                  return 1.0F;
+               }
+            } else {
+               f *= 0.5F;
+            }
+         }
+
+         return 1.0F - f;
+      }
+   }
+
+   public static boolean hasLeftClickKey(LivingEntity entity, Hero hero) {
+      return hero != null
+         && hero.hasKeyBinding(-1)
+         && hero.getKeyBindsMatching(-1)
+            .stream()
+            .anyMatch(key -> hero.isKeyBindEnabled(entity, key) && (!"AIM".equals(key) || hero.getFuncBoolean(entity, "canAim", true)));
+   }
+
+   /** Port: era EnchantmentHelper.getKnockbackModifier (o nível de Repulsão da arma). */
+   public static float getKnockback(LivingEntity attacker, Entity target, DamageSource source) {
+      if (attacker.level() instanceof ServerLevel level) {
+         return EnchantmentHelper.modifyKnockback(level, attacker.getMainHandItem(), target, source, 0.0F);
+      }
+      return 0.0F;
+   }
+
+   /**
+    * O dano do golpe com o traje (soco ou arma), como no original. Port: na 1.21 Força e Fraqueza já estão no atributo
+    * ATTACK_DAMAGE (+3 por nível, −4); o original desfazia o ×(1 + 1,3·nível) da 1.7.10 e aplicava ×(1 + 0,5·nível).
+    * Aqui a conta do traje é feita sem os efeitos e eles voltam somados, como o vanilla da 1.21 faz.
+    */
+   public static float calculateItemDamage(LivingEntity attacker, Hero hero, Entity target, DamageSource source) {
+      ItemStack heldItem = attacker.getMainHandItem();
+      float damage = (float)attacker.getAttributeValue(Attributes.ATTACK_DAMAGE);
+      float effects = 0.0F;
+      MobEffectInstance strength = attacker.getEffect(MobEffects.DAMAGE_BOOST);
+      if (strength != null) {
+         effects += 3.0F * (float)(strength.getAmplifier() + 1);
+      }
+
+      if (attacker.hasEffect(MobEffects.WEAKNESS)) {
+         effects -= 4.0F;
+      }
+
+      damage -= effects;
+      if (target instanceof LivingEntity && attacker.level() instanceof ServerLevel level) {
+         damage += (EnchantmentHelper.modifyDamage(level, heldItem, target, source, damage) - damage) / 2.0F;
+      }
+
+      if (hero != null) {
+         if (FiskServerUtils.isWeapon(heldItem)) {
+            float f = ArmorAttribute.WEAPON_DAMAGE.get(attacker, hero, damage) - damage;
+            boolean flag = !heldItem.isEmpty() && hero.getEquipmentStacks().stream().anyMatch(t -> t.getItem() == heldItem.getItem());
+            if (f > 0.0F && !flag || f < 0.0F && flag) {
+               f /= 2.0F;
+            }
+
+            damage += f;
+         } else {
+            damage = ArmorAttribute.PUNCH_DAMAGE.get(attacker, hero, damage);
+         }
+      }
+
+      return damage + effects;
+   }
+
+   /**
+    * Port: o original trocava o dano do golpe pelo calculateItemDamage. Na 1.21 o golpe do vanilla já vem com a recarga
+    * do ataque, o crítico e a varredura aplicados; então o valor do vanilla é multiplicado pela razão entre o dano do
+    * traje e o dano normal (atributo + encantamento), e essas mecânicas da 1.21 continuam valendo.
+    */
+   public static float scaleMeleeDamage(LivingEntity attacker, Hero hero, Entity target, DamageSource source, float amount) {
+      float vanilla = (float)attacker.getAttributeValue(Attributes.ATTACK_DAMAGE);
+      if (target instanceof LivingEntity && attacker.level() instanceof ServerLevel level) {
+         vanilla = EnchantmentHelper.modifyDamage(level, attacker.getMainHandItem(), target, source, vanilla);
+      }
+
+      if (vanilla <= 0.0F) {
+         return amount;
+      }
+
+      return amount * calculateItemDamage(attacker, hero, target, source) / vanilla;
    }
 }
