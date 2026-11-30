@@ -1,6 +1,18 @@
 package com.fiskmods.heroes.client.render.hero;
 
+import com.fiskmods.heroes.client.animation.AnimationState;
+import com.fiskmods.heroes.client.animation.DefaultAnimation;
+import com.fiskmods.heroes.client.animation.GLProxy;
+import com.fiskmods.heroes.client.animation.fsk.BodyAnimation;
+import com.fiskmods.heroes.client.pack.js.hero.AnimationHolder;
+import com.fiskmods.heroes.client.pack.js.hero.HolderAccess;
 import com.fiskmods.heroes.client.pack.json.hero.BodyPart;
+import com.fiskmods.heroes.common.PrioritizedExecutor;
+import java.util.Collection;
+import java.util.function.BiConsumer;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 import com.fiskmods.heroes.client.pack.json.hero.SlotType;
 import com.fiskmods.heroes.pack.accessor.entity.JSEntity;
 import java.io.IOException;
@@ -16,11 +28,13 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Renderer de traje feito por um script de renderers/heroes/.
- * STUB(port): só textura, partes visíveis, ícones e o render() do script. O baú de 1º de abril (HeroEffectChest),
- * o pipeline de efeitos (postRenderBody/postRenderArm), as propriedades, o tick do cliente e as animações entram nas
- * próximas camadas da Fase 5.
+ * STUB(port): textura, partes visíveis, ícones, o render() do script e as animações do corpo (applyAngles,
+ * applyRotations). O baú de 1º de abril (HeroEffectChest), o pipeline de efeitos (postRenderBody/postRenderArm), as
+ * propriedades, o tick do cliente e as animações em 1ª pessoa e de evento entram nas próximas camadas da Fase 5.
+ * Port: um erro numa animação para o renderer como um erro no render() (no original, a exceção subia para o render).
  */
 public class HeroRendererJS extends HeroRenderer {
+   public static final PrioritizedExecutor ANIMATIONS = new PrioritizedExecutor();
    private final JSHeroRenderer js;
    private Exception caughtException;
    private long lastWarning;
@@ -88,6 +102,103 @@ public class HeroRendererJS extends HeroRenderer {
          try {
             this.js.getScript().invoke("render", JSEntity.wrap(entity), SlotType.values()[slot].name(), hand);
          } catch (ScriptException | NoSuchMethodException e) {
+            this.caughtException = e;
+            e.printStackTrace();
+         }
+      }
+   }
+
+   @Override
+   public Collection<AnimationHolder> getCustomAnimations() {
+      return this.js.customAnimations.values();
+   }
+
+   @Override
+   public Float getDefaultAnimationPriority(DefaultAnimation anim) {
+      return this.js.defaultAnimPriorities.get(anim);
+   }
+
+   /**
+    * Junta as animações que valem agora, em ordem de prioridade. Uma animação só entra se estiver ativa (setCondition)
+    * e se algum dos dados dela for diferente de zero.
+    * STUB(port): as animações de evento (AnimationState, ligadas por addAnimationEvent) entram com os eventos.
+    */
+   public void collectAnimations(Entity entity, AnimationState state, BiConsumer<BodyAnimation, float[]> custom) {
+      ANIMATIONS.clear();
+
+      for (AnimationHolder anim : this.getCustomAnimations()) {
+         BodyAnimation bodyAnim;
+         if (HolderAccess.isActive(anim, entity) && (bodyAnim = HolderAccess.get(anim)) != null) {
+            float[] data = HolderAccess.getData(anim, entity);
+
+            for (float f : data) {
+               if (f != 0.0F) {
+                  ANIMATIONS.add(anim.priority, () -> custom.accept(bodyAnim, data));
+                  break;
+               }
+            }
+         }
+      }
+   }
+
+   @Override
+   public void applyAngles(
+      LivingEntity entity,
+      Vec3 motion,
+      Vec3 look,
+      boolean pre,
+      HumanoidModel<?> model,
+      AnimationState state,
+      ItemStack heldItem,
+      float aiming,
+      float limbSwing,
+      float limbSwingAmount,
+      float ticks,
+      float renderYawOffset,
+      float rotationYaw,
+      float rotationPitch
+   ) {
+      if (!pre && this.caughtException == null) {
+         try {
+            this.collectAnimations(
+               entity,
+               state,
+               (anim, data) -> anim.apply(model, limbSwing, limbSwingAmount, ticks, renderYawOffset, rotationYaw, rotationPitch, motion, look, data)
+            );
+            // STUB(port): o soco e o arco reposicionados (DefaultAnimation.SWING/AIMING com reprioritizeDefaultAnimation) e as
+            // animações dos itens animados (IAnimatedItem) entram com os itens; por enquanto o vanilla faz o soco e o arco.
+            ANIMATIONS.run();
+         } catch (RuntimeException e) {
+            this.caughtException = e;
+            e.printStackTrace();
+         }
+      }
+   }
+
+   @Override
+   public void applyRotations(
+      LivingEntity entity,
+      Vec3 motion,
+      Vec3 look,
+      GLProxy gl,
+      AnimationState state,
+      float scale,
+      float limbSwing,
+      float limbSwingAmount,
+      float ticks,
+      float renderYawOffset,
+      float rotationYaw,
+      float rotationPitch
+   ) {
+      if (this.caughtException == null) {
+         try {
+            this.collectAnimations(
+               entity,
+               state,
+               (anim, data) -> anim.apply(motion, look, gl, scale, limbSwing, limbSwingAmount, ticks, renderYawOffset, rotationYaw, rotationPitch, data)
+            );
+            ANIMATIONS.run();
+         } catch (RuntimeException e) {
             this.caughtException = e;
             e.printStackTrace();
          }

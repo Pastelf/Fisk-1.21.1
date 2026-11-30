@@ -2,7 +2,10 @@ package com.fiskmods.heroes.client.render.hero;
 
 import com.fiskmods.heroes.client.animation.DefaultAnimation;
 import com.fiskmods.heroes.client.pack.js.JSRendererClass;
+import com.fiskmods.heroes.client.pack.js.hero.AnimationHolder;
+import com.fiskmods.heroes.client.pack.js.hero.HolderAccess;
 import com.fiskmods.heroes.client.pack.js.hero.StubResource;
+import com.fiskmods.heroes.client.pack.js.hero.TickableResource;
 import com.fiskmods.heroes.client.pack.json.hero.BodyPart;
 import com.fiskmods.heroes.client.pack.json.hero.ResourceMap;
 import com.fiskmods.heroes.client.pack.json.hero.SlotType;
@@ -23,9 +26,9 @@ import net.minecraft.server.packs.resources.ResourceProvider;
 
 /**
  * O objeto que os scripts de renderer recebem em init(renderer).
- * STUB(port): efeitos (HeroEffectJS), propriedades (HeroRenderProp), animações (AnimationHolder,
- * AnimationEventHolder) e os recursos ainda são {@link StubResource}s (Fase 5): os nomes são conferidos como no
- * original e as chamadas são aceitas, mas nada é desenhado.
+ * STUB(port): efeitos (HeroEffectJS), propriedades (HeroRenderProp) e eventos de animação (AnimationEventHolder)
+ * ainda são {@link StubResource}s (Fase 5): os nomes são conferidos como no original e as chamadas são aceitas, mas
+ * nada é desenhado. As animações (AnimationHolder) já são de verdade.
  */
 @Accessor
 public class JSHeroRenderer extends JSRendererClass<JSHeroRenderer> {
@@ -50,7 +53,7 @@ public class JSHeroRenderer extends JSRendererClass<JSHeroRenderer> {
    List<Object> effects = new ArrayList<>();
    List<Object> properties = new ArrayList<>();
    final Map<String, Object> animationEvents = new HashMap<>();
-   final Map<String, Object> customAnimations = new HashMap<>();
+   final Map<String, AnimationHolder> customAnimations = new HashMap<>();
    final Map<DefaultAnimation, Float> defaultAnimPriorities = new EnumMap<>(DefaultAnimation.class);
 
    private JSHeroRenderer(ResourceProvider manager, String s, JSHeroRenderer parent) throws ScriptException {
@@ -68,6 +71,10 @@ public class JSHeroRenderer extends JSRendererClass<JSHeroRenderer> {
 
    ResourceMap getResources() {
       return this.resources;
+   }
+
+   List<TickableResource> getTickables() {
+      return this.tickables;
    }
 
    @Override
@@ -199,9 +206,10 @@ public class JSHeroRenderer extends JSRendererClass<JSHeroRenderer> {
    @Accessor.ParamNames({"key", "value"})
    @Accessor.ParamDescs({"The arbitrary animation name", "The animation resource object"})
    @Accessor.Desc("Binds the specified animation to the suit. The name provided is arbitrary, and can be anything you choose; it just has to be unique. It's the same name you need to use when removing an animation.\n\nCan only be invoked during the init() phase.")
-   public void addCustomAnimation(String key, Object value) {
+   public void addCustomAnimation(String key, AnimationHolder value) {
       this.assertInit("addCustomAnimation");
       this.customAnimations.put(key, value);
+      HolderAccess.addDependant(value);
    }
 
    @Accessor.ParamNames({"key"})

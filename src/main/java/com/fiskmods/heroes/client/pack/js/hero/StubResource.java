@@ -5,9 +5,9 @@ import java.util.Map;
 import org.openjdk.nashorn.api.scripting.AbstractJSObject;
 
 /**
- * STUB(port): objeto neutro devolvido por createResource, createEffect e bindProperty enquanto os recursos (animações,
- * modelos, formas, partículas, rastros...), os efeitos (HeroEffectJS) e as propriedades (HeroRenderProp) dos
- * renderers não são portados (Fase 5). Aceita qualquer chamada e qualquer atribuição, para que o init() e o render()
+ * STUB(port): objeto neutro devolvido por createResource, createEffect e bindProperty enquanto os recursos (modelos,
+ * formas, partículas, rastros, eventos de animação...; as animações já são AnimationHolder), os efeitos (HeroEffectJS)
+ * e as propriedades (HeroRenderProp) dos renderers não são portados (Fase 5). Aceita qualquer chamada e qualquer atribuição, para que o init() e o render()
  * dos 130 scripts de renderer rodem sem erro: chamar um método devolve o próprio objeto (as chamadas encadeadas do
  * tipo {@code .setData(...).priority = -10} continuam valendo) e os campos atribuídos ficam guardados.
  * Cada tipo deixa de passar por aqui conforme for portado.

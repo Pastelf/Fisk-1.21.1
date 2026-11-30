@@ -7,7 +7,10 @@
     "MixinEntity",
     "MixinFoodData"
   ],
-  "client": [],
+  "client": [
+    "client.MixinHumanoidModel",
+    "client.MixinPlayerRenderer"
+  ],
   "server": [],
   "injectors": {
     "defaultRequire": 1

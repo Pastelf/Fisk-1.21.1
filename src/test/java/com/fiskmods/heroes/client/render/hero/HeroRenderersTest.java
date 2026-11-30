@@ -5,6 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.fiskmods.heroes.client.animation.GLProxy;
+import com.fiskmods.heroes.client.animation.fsk.BodyAnimation;
+import com.fiskmods.heroes.client.pack.js.hero.AnimationHolder;
+import com.fiskmods.heroes.client.pack.js.hero.HolderAccess;
 import com.fiskmods.heroes.client.pack.json.hero.BodyPart;
 import com.fiskmods.heroes.client.pack.json.hero.SlotType;
 import com.fiskmods.heroes.common.hero.HeroIteration;
@@ -16,15 +20,20 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceProvider;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
  * Fase 5, traje no corpo: os renderers (renderers/heroes/*.js) de todas as iterações carregam e rodam o init() sem
- * erro, e o do Flash escolhe as texturas e as partes certas para cada peça.
+ * erro, o do Flash escolhe as texturas e as partes certas para cada peça, e as animações .fsk carregam e mexem no
+ * modelo.
  */
 class HeroRenderersTest {
    /** Lê direto de src/main/resources, como o resource pack do mod no jogo. */
@@ -83,6 +92,90 @@ class HeroRenderersTest {
       assertArrayEquals(parts(BodyPart.RIGHT_LEG, BodyPart.LEFT_LEG), shown(js, SlotType.BOOTS));
       assertTrue(js.fixHatLayer[SlotType.HELMET.ordinal()], "o capacete do Flash achata a camada do chapéu");
       assertEquals("%s_1", js.itemIcons[1]);
+   }
+
+
+   /** As animações do Flash: as do hero_basic, a da máscara e a corrida do speedster_utils. */
+   @Test
+   void flashAnimationsLoadAndMoveTheModel() throws Exception {
+      HeroIteration flash = HeroIteration.get("fiskheroes:the_flash");
+      JSHeroRenderer js = JSHeroRenderer.READER.read(RESOURCES, flash.getRegistryName(), flash.getName());
+      js.load(RESOURCES);
+
+      for (String key : List.of(
+         "basic.PROP_FLIGHT", "basic.BLOCKING", "basic.AIMING", "basic.DUAL_AIMING", "basic.ENERGY_PROJ", "basic.HEAT_VISION", "basic.CHARGED_BEAM",
+         "flash.MASK", "speedster.SPRINT"
+      )) {
+         AnimationHolder holder = js.customAnimations.get(key);
+         assertNotNull(holder, "falta a animação " + key);
+         assertNotNull(HolderAccess.get(holder), "a animação " + key + " não carregou");
+      }
+
+      assertEquals(-10.0F, js.customAnimations.get("basic.PROP_FLIGHT").priority);
+      assertEquals(10.0F, js.customAnimations.get("basic.AIMING").priority);
+
+      // remove_cowl no meio (data 0,5 → sin(pi/2) = 1): cabeça a 30° e braços levantados a -210°
+      HumanoidModel<?> model = model();
+      HolderAccess.get(js.customAnimations.get("flash.MASK")).apply(model, 0, 0, 0, 0, 0, 0, Vec3.ZERO, new Vec3(0, 0, 1), 0.5F);
+      assertEquals(Math.toRadians(30), model.head.xRot, 1.0E-4);
+      assertEquals(Math.toRadians(-210), model.rightArm.xRot, 1.0E-4);
+      assertEquals(Math.toRadians(-210), model.leftArm.xRot, 1.0E-4);
+      assertEquals(2.0F + 1.0F, model.rightArm.y, 1.0E-4, "o braço desce 1{x} (y cresce para baixo), com x = 1·sin(1,5pi - pi) = 1");
+
+      // speedster_sprint correndo (data 1): cabeça baixa 10° e o corpo gira com o balanço dos braços
+      model = model();
+      BodyAnimation sprint = HolderAccess.get(js.customAnimations.get("speedster.SPRINT"));
+      sprint.apply(model, 1.0F, 1.0F, 0, 0, 0, 0, Vec3.ZERO, new Vec3(0, 0, 1), 1.0F);
+      assertEquals(Math.toRadians(-10), model.head.xRot, 1.0E-4);
+      assertEquals(-0.4 * Math.cos(0.6662 - 0.3), model.body.yRot, 1.0E-4);
+
+      // e inclina o corpo inteiro: translate (0, 0, 0,1) e rotate (-10°, eixo X)
+      List<String> calls = new ArrayList<>();
+      sprint.apply(Vec3.ZERO, new Vec3(0, 0, 1), new GLProxy() {
+         @Override
+         public void translate(double x, double y, double z) {
+            calls.add(String.format(java.util.Locale.ROOT, "translate %.2f %.2f %.2f", x, y, z));
+         }
+
+         @Override
+         public void rotate(double angle, double x, double y, double z) {
+            calls.add(String.format(java.util.Locale.ROOT, "rotate %.2f %.2f %.2f %.2f", angle, x, y, z));
+         }
+      }, 1.0F, 0, 0, 0, 0, 0, 0, 1.0F);
+      assertEquals(List.of("translate 0.00 0.00 0.10", "rotate -10.00 1.00 0.00 0.00"), calls);
+   }
+
+   /** Todas as animações .fsk e .anim.json que os renderers criam carregam (sem isso o herói cai no modelo padrão). */
+   @Test
+   void allRendererAnimationsLoad() throws Exception {
+      int count = 0;
+      for (HeroIteration iter : HeroIteration.getValues()) {
+         JSHeroRenderer js;
+         try {
+            js = JSHeroRenderer.READER.read(RESOURCES, iter.getRegistryName(), iter.getName());
+         } catch (FileNotFoundException e) {
+            continue;
+         }
+
+         js.load(RESOURCES);
+         for (var e : js.customAnimations.entrySet()) {
+            assertNotNull(HolderAccess.get(e.getValue()), iter.getName() + ": " + e.getKey() + " não carregou");
+            count++;
+         }
+      }
+
+      assertTrue(count > 500, "só " + count + " animações");
+   }
+
+   /** Os Mixins de cliente das animações se aplicam (com defaultRequire = 1, uma injeção que não acha o alvo quebra aqui). */
+   @Test
+   void animationMixinsApply() throws Exception {
+      Class.forName("net.minecraft.client.renderer.entity.player.PlayerRenderer");
+      Class.forName("net.minecraft.client.model.HumanoidModel");
+   }
+
+   private static HumanoidModel<?> model() {
+      return new HumanoidModel<>(LayerDefinition.create(HumanoidModel.createMesh(CubeDeformation.NONE, 0.0F), 64, 64).bakeRoot());
    }
 
    private static ResourceLocation texture(JSHeroRenderer js, SlotType slot) {

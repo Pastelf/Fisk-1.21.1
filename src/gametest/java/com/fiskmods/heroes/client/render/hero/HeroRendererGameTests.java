@@ -1,7 +1,10 @@
 package com.fiskmods.heroes.client.render.hero;
 
 import com.fiskmods.heroes.FiskHeroes;
+import com.fiskmods.heroes.client.pack.js.hero.AnimationHolder;
+import com.fiskmods.heroes.client.pack.js.hero.HolderAccess;
 import com.fiskmods.heroes.client.pack.json.hero.SlotType;
+import com.fiskmods.heroes.common.data.var.Vars;
 import com.fiskmods.heroes.common.hero.HeroIteration;
 import com.fiskmods.heroes.gametest.SuitGameTests;
 import com.fiskmods.heroes.pack.accessor.entity.JSEntity;
@@ -43,7 +46,7 @@ public class HeroRendererGameTests {
          JSEntity entity = JSEntity.wrap(player);
          try {
             JSHeroRenderer js = JSHeroRenderer.READER.read(RESOURCES, iter.getRegistryName(), iter.getName());
-            js.load(RESOURCES);
+            // sem js.load: carregar as animações cria o modelo do cliente (ModelPart), que o servidor dedicado não carrega
             for (SlotType slot : SlotType.values()) {
                for (boolean hand : new boolean[]{false, true}) {
                   js.getScript().invoke("render", entity, slot.name(), hand);
@@ -70,6 +73,35 @@ public class HeroRendererGameTests {
 
       helper.assertTrue(failures.isEmpty(), "renderers com erro:\n" + String.join("\n", failures));
       helper.assertTrue(ran >= 100, "só " + ran + " renderers rodaram");
+      helper.succeed();
+   }
+
+
+   /**
+    * Fase 5, animações: com um Flash de verdade, a animação da máscara (remove_cowl) recebe o mask_open_timer2 (0
+    * fechada, 0,5 no meio, e 0 de novo com ela toda aberta) e a da corrida (speedster_sprint) recebe o
+    * dyn/speed_sprint_timer. O efeito delas no modelo fica no teste de unidade (HeroRenderersTest), porque o servidor
+    * dos GameTests não carrega as classes de modelo do cliente.
+    */
+   @GameTest(template = "empty")
+   public static void flashAnimationsReadThePlayerData(GameTestHelper helper) throws Exception {
+      HeroIteration flash = HeroIteration.get("fiskheroes:the_flash");
+      JSHeroRenderer.READER.clearCache();
+      JSHeroRenderer js = JSHeroRenderer.READER.read(RESOURCES, flash.getRegistryName(), flash.getName());
+      // sem js.load: carregar as animações cria o modelo do cliente (ModelPart), que o servidor dedicado não carrega
+      AnimationHolder mask = js.customAnimations.get("flash.MASK");
+      AnimationHolder sprint = js.customAnimations.get("speedster.SPRINT");
+      ServerPlayer player = SuitGameTests.playerWearing(helper, "fiskheroes:the_flash");
+      SuitGameTests.tick(player, 1);
+
+      helper.assertTrue(HolderAccess.isActive(mask, player) && HolderAccess.isActive(sprint, player), "animações do Flash inativas");
+      helper.assertTrue(HolderAccess.getData(mask, player)[0] == 0.0F, "máscara fechada com dado " + HolderAccess.getData(mask, player)[0]);
+      Vars.MASK_OPEN_TIMER2.set(player, 0.5F);
+      helper.assertTrue(HolderAccess.getData(mask, player)[0] == 0.5F, "máscara pela metade com dado " + HolderAccess.getData(mask, player)[0]);
+      Vars.MASK_OPEN_TIMER2.set(player, 1.0F);
+      helper.assertTrue(HolderAccess.getData(mask, player)[0] == 0.0F, "máscara aberta com dado " + HolderAccess.getData(mask, player)[0]);
+      helper.assertTrue(HolderAccess.getData(sprint, player)[0] == 0.0F, "parado, a corrida recebeu " + HolderAccess.getData(sprint, player)[0]);
+      player.discard();
       helper.succeed();
    }
 }

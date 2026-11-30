@@ -1,5 +1,6 @@
 package com.fiskmods.heroes.client;
 
+import com.fiskmods.heroes.client.animation.fsk.FskAnimation;
 import com.fiskmods.heroes.client.model.ModelBipedMultiLayer;
 import com.fiskmods.heroes.client.render.hero.HeroRenderer;
 import com.fiskmods.heroes.client.render.hero.HeroRendererJS;
@@ -28,6 +29,7 @@ public class HeroRendererLoader {
    public static void load(ResourceProvider manager) {
       HeroRenderer.REGISTRY.clear();
       JSHeroRenderer.READER.clearCache();
+      FskAnimation.clearCache();
       TEXTURE_EXISTS.clear();
       textureSource = manager;
       ModelBipedMultiLayer.invalidate();

@@ -1,6 +1,15 @@
 package com.fiskmods.heroes.client.render.hero;
 
+import com.fiskmods.heroes.client.animation.AnimationState;
+import com.fiskmods.heroes.client.animation.DefaultAnimation;
+import com.fiskmods.heroes.client.animation.GLProxy;
 import com.fiskmods.heroes.client.model.ModelBipedMultiLayer;
+import com.fiskmods.heroes.client.pack.js.hero.AnimationHolder;
+import java.util.Collection;
+import java.util.Collections;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 import com.fiskmods.heroes.client.pack.json.hero.BodyPart;
 import com.fiskmods.heroes.common.entity.player.DisplayEntity;
 import com.fiskmods.heroes.common.hero.HeroIteration;
@@ -18,8 +27,8 @@ import net.minecraft.world.item.ItemStack;
  * O renderer de um traje. O DEFAULT (sem textura) é usado por quem não tem renderer.
  * STUB(port): só o que o traje no corpo usa: textura, partes visíveis e o render() do script. Ficam para as próximas
  * camadas da Fase 5: luzes (getLightsTexture com a passada de brilho), opacidade, efeitos (HeroEffectJson/JS),
- * propriedades (HeroRenderProp), animações (applyAngles, applyRotations, applyFirstPerson), o tick do cliente e as
- * passadas (Pass). Port: o modelo não fica mais em cada renderer (ver ModelBipedMultiLayer.get).
+ * propriedades (HeroRenderProp), as animações em 1ª pessoa e de evento (applyFirstPerson, applyAnimation), o tick do
+ * cliente e as passadas (Pass). Port: o modelo não fica mais em cada renderer (ver ModelBipedMultiLayer.get).
  */
 public class HeroRenderer {
    public static final Map<String, HeroRenderer> REGISTRY = new HashMap<>();
@@ -86,6 +95,52 @@ public class HeroRenderer {
    }
 
    public void preRender(Entity entity, boolean hand) {
+   }
+
+   public Collection<AnimationHolder> getCustomAnimations() {
+      return Collections.emptyList();
+   }
+
+   public Float getDefaultAnimationPriority(DefaultAnimation anim) {
+      return null;
+   }
+
+   /**
+    * Pose das partes do modelo. Port: o AnimationState (animações de evento, como as da teia) e o item na mão
+    * continuam nos parâmetros para manter a assinatura, mas as animações de evento ainda não rodam.
+    */
+   public void applyAngles(
+      LivingEntity entity,
+      Vec3 motion,
+      Vec3 look,
+      boolean pre,
+      HumanoidModel<?> model,
+      AnimationState state,
+      ItemStack heldItem,
+      float aiming,
+      float limbSwing,
+      float limbSwingAmount,
+      float ticks,
+      float renderYawOffset,
+      float rotationYaw,
+      float rotationPitch
+   ) {
+   }
+
+   public void applyRotations(
+      LivingEntity entity,
+      Vec3 motion,
+      Vec3 look,
+      GLProxy gl,
+      AnimationState state,
+      float scale,
+      float limbSwing,
+      float limbSwingAmount,
+      float ticks,
+      float renderYawOffset,
+      float rotationYaw,
+      float rotationPitch
+   ) {
    }
 
    public ResourceLocation getDefaultTexture(int pass) {
