@@ -1,5 +1,11 @@
 package com.fiskmods.heroes.common.hero.speedster;
 
+import com.fiskmods.heroes.client.SHResourceHandler;
+import com.fiskmods.heroes.client.pack.json.trail.ITrailAspect;
+import com.fiskmods.heroes.client.pack.json.trail.JsonTrail;
+import com.fiskmods.heroes.client.render.hero.HeroRenderer;
+import com.fiskmods.heroes.client.render.hero.property.PropAccess;
+import com.fiskmods.heroes.client.render.hero.property.RenderPropTrail;
 import com.fiskmods.heroes.common.data.effect.StatEffect;
 import com.fiskmods.heroes.common.data.effect.StatusEffect;
 import com.fiskmods.heroes.common.data.var.Vars;
@@ -157,7 +163,30 @@ public class SpeedsterHelper {
       float f = (float)(Vars.SPEED.get(entity) * 50) * Math.min(TemperatureHelper.getCurrentBodyTemperature(entity) / 36.0F, 1.0F);
       return Math.max(f, 20.0F);
    }
-   // STUB(port): getJsonTrail e getTrailLightning (rastro do speedster, renderização da Fase 5).
+
+   /** Só do cliente (era @SideOnly(CLIENT)): o rastro do renderer do traje, ou o do Velocity 9. */
+   public static JsonTrail getJsonTrail(LivingEntity entity) {
+      HeroRenderer renderer = HeroRenderer.get(HeroTracker.iter(entity), entity);
+      RenderPropTrail prop = renderer.getProp(RenderPropTrail.class, entity);
+      if (prop == null) {
+         prop = renderer.getAnyProp(RenderPropTrail.class);
+      }
+
+      if (prop != null) {
+         JsonTrail trail = PropAccess.getTrail(prop);
+         if (trail != null) {
+            return trail;
+         }
+      }
+
+      return SHResourceHandler.getV9Trail();
+   }
+
+   /** Só do cliente (era @SideOnly(CLIENT)). */
+   public static ITrailAspect getTrailLightning(LivingEntity entity) {
+      return getJsonTrail(entity).getTrailLightning();
+   }
+
    public static boolean hasSuperSpeed(LivingEntity entity) {
       return (Modifier.SUPER_SPEED.test(entity) || StatusEffect.has(entity, StatEffect.VELOCITY_9)) && Modifier.SUPER_SPEED.isActive(entity);
    }

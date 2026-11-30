@@ -5,7 +5,13 @@ import com.fiskmods.heroes.client.keybinds.SHKeyBinds;
 import com.fiskmods.heroes.common.config.SHConfig;
 import com.fiskmods.heroes.common.event.ClientEventHandler;
 import com.fiskmods.heroes.client.model.ModelBipedMultiLayer;
+import com.fiskmods.heroes.client.render.effect.EffectTrail;
 import com.fiskmods.heroes.client.render.hero.HeroArmorClientExtensions;
+import com.fiskmods.heroes.client.render.hero.property.RenderProps;
+import com.fiskmods.heroes.common.hero.speedster.TrailHandler;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
 import com.fiskmods.heroes.common.hero.HeroIteration;
 import com.fiskmods.heroes.common.item.ModItems;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
@@ -37,6 +43,12 @@ public class FiskHeroesClient {
         NeoForge.EVENT_BUS.register(ClientInputHandler.INSTANCE);
         NeoForge.EVENT_BUS.register(ClientRenderHandler.INSTANCE);
         NeoForge.EVENT_BUS.register(ClientEventHandler.INSTANCE);
+        // Rastro dos speedsters e tremor da câmera (Fase 5).
+        NeoForge.EVENT_BUS.register(EffectTrail.INSTANCE);
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> TrailHandler.onClientTick());
+        NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> TrailHandler.clear());
+        NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeCameraAngles.class, CameraHandler::orient);
+        RenderProps.register();
 
         // Traje no corpo: o modelo dos trajes, a extensão de cliente das 4 peças e a leitura dos renderers a cada
         // reload de recursos (F3+T). Port: era o SHResourceHandler (IResourceManagerReloadListener) do 1.7.10.

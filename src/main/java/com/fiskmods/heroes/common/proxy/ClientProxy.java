@@ -4,7 +4,10 @@ import com.fiskmods.heroes.client.HeroRendererLoader;
 import com.fiskmods.heroes.client.keybinds.SHKeyBinds;
 import com.fiskmods.heroes.client.render.hero.HeroRenderer;
 import com.fiskmods.heroes.common.hero.HeroIteration;
+import com.fiskmods.heroes.common.event.hero.ClientSuitHandler;
 import com.fiskmods.heroes.common.hero.HeroTracker;
+import com.fiskmods.heroes.util.Phase;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.client.KeyMapping;
@@ -37,8 +40,13 @@ public class ClientProxy extends CommonProxy {
       return key != null && key.isDown();
    }
 
-   // STUB(port): tickSuitEntity do cliente também chamava ClientSuitHandler.tick (efeitos de render, rastro, capa),
-   // que volta com a renderização na Fase 5.
+   @Override
+   public void tickSuitEntity(LivingEntity entity, HeroIteration iter, Phase phase) {
+      super.tickSuitEntity(entity, iter, phase);
+      if (entity.level().isClientSide) {
+         ClientSuitHandler.tick(entity, iter, phase);
+      }
+   }
 
    @Override
    public void onHeroPacksLoaded() {

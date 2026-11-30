@@ -10,6 +10,9 @@ import com.fiskmods.heroes.client.animation.fsk.BodyAnimation;
 import com.fiskmods.heroes.client.pack.js.hero.AnimationHolder;
 import com.fiskmods.heroes.client.pack.js.hero.HolderAccess;
 import com.fiskmods.heroes.client.pack.json.hero.BodyPart;
+import com.fiskmods.heroes.client.render.hero.property.PropAccess;
+import com.fiskmods.heroes.client.render.hero.property.RenderPropCameraShake;
+import com.fiskmods.heroes.client.render.hero.property.RenderPropTrail;
 import com.fiskmods.heroes.client.pack.json.hero.SlotType;
 import com.fiskmods.heroes.common.hero.HeroIteration;
 import com.fiskmods.heroes.pack.TestPacks;
@@ -165,6 +168,22 @@ class HeroRenderersTest {
       }
 
       assertTrue(count > 500, "só " + count + " animações");
+   }
+
+   /** As propriedades do Flash (do speedster_utils) agora são de verdade: o tremor da câmera e o rastro lightning_gold. */
+   @Test
+   void flashBindsCameraShakeAndTrail() throws Exception {
+      HeroIteration flash = HeroIteration.get("fiskheroes:the_flash");
+      JSHeroRenderer js = JSHeroRenderer.READER.read(RESOURCES, flash.getRegistryName(), flash.getName());
+      js.load(RESOURCES);
+      HeroRendererJS renderer = new HeroRendererJS("fiskheroes", js);
+
+      List<RenderPropCameraShake> shakes = renderer.getAllProps(RenderPropCameraShake.class);
+      assertEquals(1, shakes.size());
+      assertEquals(0.05F, shakes.get(0).intensity, 1.0E-6F);
+      RenderPropTrail trail = renderer.getAnyProp(RenderPropTrail.class);
+      assertNotNull(trail, "o Flash não ligou o rastro");
+      assertEquals(0xFF4D00, PropAccess.getTrail(trail).lightning.get().getColor(), "o rastro do Flash não é o lightning_gold");
    }
 
    /** Os Mixins de cliente das animações se aplicam (com defaultRequire = 1, uma injeção que não acha o alvo quebra aqui). */

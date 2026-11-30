@@ -1,5 +1,8 @@
 package com.fiskmods.heroes.util;
 
+import com.fiskmods.heroes.client.render.Lightning;
+import java.util.Random;
+import net.minecraft.world.phys.Vec3;
 import com.fiskmods.heroes.common.entity.attribute.SHAttributes;
 import com.fiskmods.heroes.common.entity.attribute.ArmorAttribute;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -233,5 +236,30 @@ public class SHHelper {
 
    public static float getStepDownHeight(Entity entity) {
       return Vars.SPEEDING.get(entity) ? (float)Vars.SPEED.get(entity).byteValue() : 0.0F;
+   }
+
+   public static Lightning createLightning(Vec3 color, long seed, float length, float scale) {
+      Random rand = new Random();
+      if (seed != 0L) {
+         rand.setSeed(seed);
+      }
+
+      Lightning lightning = new Lightning(rand.nextFloat() * length, scale, color)
+         .setRotation(rand.nextFloat() * 360.0F, rand.nextFloat() * 360.0F, rand.nextFloat() * 360.0F);
+      branchLightning(lightning, rand, length, scale, 0);
+      return lightning;
+   }
+
+   private static void branchLightning(Lightning parent, Random rand, float length, float scale, int branch) {
+      Lightning lightning = new Lightning(rand.nextFloat() * length, scale)
+         .setRotation(rand.nextFloat() * rand.nextFloat() * 90.0F, rand.nextFloat() * rand.nextFloat() * 90.0F, rand.nextFloat() * rand.nextFloat() * 90.0F);
+      parent.addChild(lightning);
+      if (branch < 10 && rand.nextDouble() < 1.0 - (double)branch * 0.1) {
+         branchLightning(lightning, rand, length, scale, ++branch);
+      }
+
+      if (rand.nextDouble() < 0.1) {
+         branchLightning(parent, rand, length, scale, 7);
+      }
    }
 }

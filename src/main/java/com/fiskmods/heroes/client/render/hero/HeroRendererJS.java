@@ -7,7 +7,13 @@ import com.fiskmods.heroes.client.animation.fsk.BodyAnimation;
 import com.fiskmods.heroes.client.pack.js.hero.AnimationHolder;
 import com.fiskmods.heroes.client.pack.js.hero.HolderAccess;
 import com.fiskmods.heroes.client.pack.json.hero.BodyPart;
+import com.fiskmods.heroes.client.render.hero.property.HeroRenderProp;
+import com.fiskmods.heroes.client.render.hero.property.PropAccess;
 import com.fiskmods.heroes.common.PrioritizedExecutor;
+import com.fiskmods.heroes.common.hero.HeroIteration;
+import com.fiskmods.heroes.util.Phase;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
 import java.util.Collection;
 import java.util.function.BiConsumer;
 import net.minecraft.client.model.HumanoidModel;
@@ -28,9 +34,9 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Renderer de traje feito por um script de renderers/heroes/.
- * STUB(port): textura, partes visíveis, ícones, o render() do script e as animações do corpo (applyAngles,
- * applyRotations). O baú de 1º de abril (HeroEffectChest), o pipeline de efeitos (postRenderBody/postRenderArm), as
- * propriedades, o tick do cliente e as animações em 1ª pessoa e de evento entram nas próximas camadas da Fase 5.
+ * STUB(port): textura, partes visíveis, ícones, o render() do script, as propriedades, o tick do cliente e as
+ * animações do corpo (applyAngles, applyRotations) já valem. O baú de 1º de abril (HeroEffectChest), o pipeline de
+ * efeitos (postRenderBody/postRenderArm) e as animações em 1ª pessoa e de evento entram nas próximas camadas da Fase 5.
  * Port: um erro numa animação para o renderer como um erro no render() (no original, a exceção subia para o render).
  */
 public class HeroRendererJS extends HeroRenderer {
@@ -106,6 +112,27 @@ public class HeroRendererJS extends HeroRenderer {
             e.printStackTrace();
          }
       }
+   }
+
+   /** Port: o aviso do erro no chat é por tempo (preRender), então o contador warnTimer do original saiu daqui. */
+   @Override
+   public void onClientTick(LivingEntity entity, HeroIteration iter, int slot, Phase phase) {
+      if (this.caughtException == null) {
+         try {
+            this.js.properties.forEach(t -> PropAccess.onClientTick(t, entity, iter, slot, phase));
+            this.js.getTickables().forEach(t -> HolderAccess.tick(t, entity, iter, slot, phase));
+         } catch (RuntimeException e) {
+            this.caughtException = e;
+            e.printStackTrace();
+         }
+      }
+   }
+
+   @Override
+   @SuppressWarnings("unchecked")
+   public <T extends HeroRenderProp> Stream<T> getPropStream(Class<T> type, Predicate<T> p) {
+      Stream<T> s = (Stream<T>)this.js.properties.stream().filter(type::isInstance);
+      return p != null ? s.filter(p) : s;
    }
 
    @Override

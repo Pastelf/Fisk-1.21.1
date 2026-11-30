@@ -6,6 +6,8 @@ import com.fiskmods.heroes.client.pack.js.hero.AnimationHolder;
 import com.fiskmods.heroes.client.pack.js.hero.HolderAccess;
 import com.fiskmods.heroes.client.pack.js.hero.StubResource;
 import com.fiskmods.heroes.client.pack.js.hero.TickableResource;
+import com.fiskmods.heroes.client.render.hero.property.HeroRenderProp;
+import com.fiskmods.heroes.client.render.hero.property.RenderProps;
 import com.fiskmods.heroes.client.pack.json.hero.BodyPart;
 import com.fiskmods.heroes.client.pack.json.hero.ResourceMap;
 import com.fiskmods.heroes.client.pack.json.hero.SlotType;
@@ -51,7 +53,7 @@ public class JSHeroRenderer extends JSRendererClass<JSHeroRenderer> {
    final boolean[][] showModel = new boolean[BodyPart.values().length][SlotType.values().length];
    final boolean[] fixHatLayer = new boolean[BodyPart.values().length];
    List<Object> effects = new ArrayList<>();
-   List<Object> properties = new ArrayList<>();
+   List<HeroRenderProp> properties = new ArrayList<>();
    final Map<String, Object> animationEvents = new HashMap<>();
    final Map<String, AnimationHolder> customAnimations = new HashMap<>();
    final Map<DefaultAnimation, Float> defaultAnimPriorities = new EnumMap<>(DefaultAnimation.class);
@@ -189,9 +191,15 @@ public class JSHeroRenderer extends JSRendererClass<JSHeroRenderer> {
          throw new RuntimeException(String.format("Unknown hero render property '%s'", key));
       }
 
-      // STUB(port): HeroRenderProp.create(key) (Fase 5)
-      Object prop = new StubResource("PROPERTY", key);
+      RenderProps.register();
+      HeroRenderProp prop = HeroRenderProp.create(key);
+      if (prop == null) {
+         return new StubResource("PROPERTY", key); // STUB(port): propriedade ainda não portada
+      }
+
       this.properties.add(prop);
+      this.initQueue.add(prop);
+      this.loadQueue.add(prop);
       return prop;
    }
 

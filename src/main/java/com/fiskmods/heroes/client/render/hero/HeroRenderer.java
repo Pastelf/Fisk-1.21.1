@@ -5,8 +5,15 @@ import com.fiskmods.heroes.client.animation.DefaultAnimation;
 import com.fiskmods.heroes.client.animation.GLProxy;
 import com.fiskmods.heroes.client.model.ModelBipedMultiLayer;
 import com.fiskmods.heroes.client.pack.js.hero.AnimationHolder;
+import com.fiskmods.heroes.client.render.hero.property.HeroRenderProp;
+import com.fiskmods.heroes.client.render.hero.property.PropAccess;
+import com.fiskmods.heroes.util.Phase;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.List;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -95,6 +102,37 @@ public class HeroRenderer {
    }
 
    public void preRender(Entity entity, boolean hand) {
+   }
+
+   public void onClientTick(LivingEntity entity, HeroIteration iter, int slot, Phase phase) {
+   }
+
+   public <T extends HeroRenderProp> Stream<T> getPropStream(Class<T> type, Predicate<T> p) {
+      return Stream.empty();
+   }
+
+   public <T extends HeroRenderProp> T getProp(Class<T> type, Entity entity) {
+      return this.getProp(type, t -> PropAccess.isActive(t, entity));
+   }
+
+   public <T extends HeroRenderProp> List<T> getProps(Class<T> type, Entity entity) {
+      return this.getProps(type, t -> PropAccess.isActive(t, entity));
+   }
+
+   public <T extends HeroRenderProp> T getProp(Class<T> type, Predicate<T> p) {
+      return this.getPropStream(type, p).findFirst().orElse(null);
+   }
+
+   public <T extends HeroRenderProp> List<T> getProps(Class<T> type, Predicate<T> p) {
+      return this.getPropStream(type, p).collect(Collectors.toList());
+   }
+
+   public <T extends HeroRenderProp> T getAnyProp(Class<T> type) {
+      return this.getProp(type, (Predicate<T>)null);
+   }
+
+   public <T extends HeroRenderProp> List<T> getAllProps(Class<T> type) {
+      return this.getProps(type, (Predicate<T>)null);
    }
 
    public Collection<AnimationHolder> getCustomAnimations() {
