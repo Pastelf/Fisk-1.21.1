@@ -13,6 +13,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -23,6 +24,85 @@ import org.joml.Matrix4f;
  * entra com os sistemas que o usam.
  */
 public class SHRenderHooks {
+   /**
+    * As chamas cruzadas de um booster (como o fogo de um bloco em chamas), com as duas camadas do ícone.
+    * Port: o Tessellator virou o VertexConsumer, e a rotação e a escala do fim (aplicadas no draw) vêm antes dos vértices.
+    */
+   public static void renderFire(PoseStack pose, VertexConsumer buffer, int light, int overlay, int color, TextureAtlasSprite layer0, TextureAtlasSprite layer1, float scale, float scaleY) {
+      float x = -0.5F;
+      float y = 0.0F;
+      float z = -0.5F;
+      pose.pushPose();
+      pose.mulPose(Axis.XP.rotationDegrees(180.0F));
+      pose.scale(scale, scale, scale);
+      PoseStack.Pose last = pose.last();
+      float u0 = layer0.getU0();
+      float v0 = layer0.getV0();
+      float u1 = layer0.getU1();
+      float v1 = layer0.getV1();
+      float d4 = x + 0.5F + 0.2F;
+      float d5 = x + 0.5F - 0.2F;
+      float d6 = z + 0.5F + 0.2F;
+      float d7 = z + 0.5F - 0.2F;
+      float d8 = x + 0.5F - 0.3F;
+      float d9 = x + 0.5F + 0.3F;
+      float d10 = z + 0.5F - 0.3F;
+      float d11 = z + 0.5F + 0.3F;
+      fireVertex(last, buffer, light, overlay, color, d8, y + scaleY, z + 1.0F, u1, v0);
+      fireVertex(last, buffer, light, overlay, color, d4, y, z + 1.0F, u1, v1);
+      fireVertex(last, buffer, light, overlay, color, d4, y, z, u0, v1);
+      fireVertex(last, buffer, light, overlay, color, d8, y + scaleY, z, u0, v0);
+      fireVertex(last, buffer, light, overlay, color, d9, y + scaleY, z, u1, v0);
+      fireVertex(last, buffer, light, overlay, color, d5, y, z, u1, v1);
+      fireVertex(last, buffer, light, overlay, color, d5, y, z + 1.0F, u0, v1);
+      fireVertex(last, buffer, light, overlay, color, d9, y + scaleY, z + 1.0F, u0, v0);
+      u0 = layer1.getU0();
+      v0 = layer1.getV0();
+      u1 = layer1.getU1();
+      v1 = layer1.getV1();
+      fireVertex(last, buffer, light, overlay, color, x + 1.0F, y + scaleY, d11, u1, v0);
+      fireVertex(last, buffer, light, overlay, color, x + 1.0F, y, d7, u1, v1);
+      fireVertex(last, buffer, light, overlay, color, x, y, d7, u0, v1);
+      fireVertex(last, buffer, light, overlay, color, x, y + scaleY, d11, u0, v0);
+      fireVertex(last, buffer, light, overlay, color, x, y + scaleY, d10, u1, v0);
+      fireVertex(last, buffer, light, overlay, color, x, y, d6, u1, v1);
+      fireVertex(last, buffer, light, overlay, color, x + 1.0F, y, d6, u0, v1);
+      fireVertex(last, buffer, light, overlay, color, x + 1.0F, y + scaleY, d10, u0, v0);
+      d4 = x + 0.5F - 0.5F;
+      d5 = x + 0.5F + 0.5F;
+      d6 = z + 0.5F - 0.5F;
+      d7 = z + 0.5F + 0.5F;
+      d8 = x + 0.5F - 0.4F;
+      d9 = x + 0.5F + 0.4F;
+      d10 = z + 0.5F - 0.4F;
+      d11 = z + 0.5F + 0.4F;
+      fireVertex(last, buffer, light, overlay, color, d8, y + scaleY, z, u0, v0);
+      fireVertex(last, buffer, light, overlay, color, d4, y, z, u0, v1);
+      fireVertex(last, buffer, light, overlay, color, d4, y, z + 1.0F, u1, v1);
+      fireVertex(last, buffer, light, overlay, color, d8, y + scaleY, z + 1.0F, u1, v0);
+      fireVertex(last, buffer, light, overlay, color, d9, y + scaleY, z + 1.0F, u0, v0);
+      fireVertex(last, buffer, light, overlay, color, d5, y, z + 1.0F, u0, v1);
+      fireVertex(last, buffer, light, overlay, color, d5, y, z, u1, v1);
+      fireVertex(last, buffer, light, overlay, color, d9, y + scaleY, z, u1, v0);
+      u0 = layer0.getU0();
+      v0 = layer0.getV0();
+      u1 = layer0.getU1();
+      v1 = layer0.getV1();
+      fireVertex(last, buffer, light, overlay, color, x, y + scaleY, d11, u0, v0);
+      fireVertex(last, buffer, light, overlay, color, x, y, d7, u0, v1);
+      fireVertex(last, buffer, light, overlay, color, x + 1.0F, y, d7, u1, v1);
+      fireVertex(last, buffer, light, overlay, color, x + 1.0F, y + scaleY, d11, u1, v0);
+      fireVertex(last, buffer, light, overlay, color, x + 1.0F, y + scaleY, d10, u0, v0);
+      fireVertex(last, buffer, light, overlay, color, x + 1.0F, y, d6, u0, v1);
+      fireVertex(last, buffer, light, overlay, color, x, y, d6, u1, v1);
+      fireVertex(last, buffer, light, overlay, color, x, y + scaleY, d10, u1, v0);
+      pose.popPose();
+   }
+
+   private static void fireVertex(PoseStack.Pose pose, VertexConsumer buffer, int light, int overlay, int color, float x, float y, float z, float u, float v) {
+      buffer.addVertex(pose, x, y, z).setColor(color).setUv(u, v).setOverlay(overlay).setLight(light).setNormal(pose, 0.0F, 1.0F, 0.0F);
+   }
+
    public static void renderLightning(PoseStack poseStack, MultiBufferSource buffers, Lightning lightning, float opacity) {
       if (lightning.rotateAngleZ != 0.0F) {
          poseStack.mulPose(Axis.ZP.rotationDegrees(lightning.rotateAngleZ));

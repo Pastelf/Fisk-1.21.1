@@ -4,8 +4,8 @@ import java.util.function.Supplier;
 
 /**
  * Os efeitos do createEffect.
- * STUB(port): só os que redesenham o corpo (overlay, glowerlay, metal_heat, vibration). Os outros 12 (cape, chest,
- * wings, ears, antennae, shield, opening_mask, arm_overlay, booster, model, lines, wingsuit) precisam de modelos
+ * STUB(port): feitos overlay, glowerlay, metal_heat, vibration, shield e booster. Os outros 10 (cape, chest,
+ * wings, ears, antennae, opening_mask, arm_overlay, model, lines, wingsuit) precisam de modelos
  * próprios e continuam StubResource (JSHeroRenderer.createEffect) até as próximas camadas da Fase 5.
  */
 public class HeroEffects {
@@ -21,6 +21,8 @@ public class HeroEffects {
       register("metal_heat", HeroEffectMetalHeat::new);
       register("vibration", HeroEffectVibration::new);
       register("glowerlay", HeroEffectGlowerlay::new);
+      register("shield", HeroEffectShield::new);
+      register("booster", HeroEffectBooster::new);
    }
 
    private static void register(String key, Supplier<? extends HeroEffectJS> value) {

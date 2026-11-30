@@ -3,8 +3,8 @@ package com.fiskmods.heroes.client.pack.js.hero;
 import java.util.function.Function;
 
 /**
- * STUB(port): só ANIMATION e TRAIL têm holder de verdade por enquanto. Os outros tipos (eventos de animação, modelos,
- * partículas, feixes, ícones, nuvens, formas, malhas e física de capa) ainda criam um {@link StubResource}; cada um
+ * STUB(port): só ANIMATION, TRAIL e ICON têm holder de verdade por enquanto. Os outros tipos (eventos de animação, modelos,
+ * partículas, feixes, nuvens, formas, malhas e física de capa) ainda criam um {@link StubResource}; cada um
  * ganha o seu holder conforme for portado (Fase 5).
  */
 public enum ResourceType {
@@ -15,7 +15,7 @@ public enum ResourceType {
    PARTICLE_EMITTER(null),
    BEAM_RENDERER(null),
    BEAM_CONSTELLATION(null),
-   ICON(null),
+   ICON(IconHolder::new),
    PARTICLE_CLOUD(null),
    SHAPE(null),
    MESH(null),

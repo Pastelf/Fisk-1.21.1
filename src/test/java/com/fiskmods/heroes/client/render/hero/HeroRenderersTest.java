@@ -14,6 +14,7 @@ import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectMetalHeat;
 import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectOverlay;
 import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectPipeline;
 import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectRenderer;
+import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectShield;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -371,6 +372,102 @@ class HeroRenderersTest {
          EffectRenderState.current = null;
          HeroEffectPipeline.pop();
       }
+   }
+
+   /**
+    * O shield (a lâmina do Agent Liberty, presa no braço direito) desenha o escudo retrátil com a textura "blade", com
+    * cull, na passada normal; com o braço escondido nesta peça, não desenha nada. Aberto pela metade, o modelo encolhe.
+    */
+   @Test
+   void shieldRendersOnTheAnchorPart() throws Exception {
+      HeroIteration liberty = HeroIteration.get("fiskheroes:agent_liberty");
+      JSHeroRenderer js = JSHeroRenderer.READER.read(RESOURCES, liberty.getRegistryName(), liberty.getName());
+      js.load(RESOURCES);
+      HeroRendererJS renderer = new HeroRendererJS("fiskheroes", js);
+      HeroEffectShield blade = (HeroEffectShield)js.effects.stream().filter(HeroEffectShield.class::isInstance).findFirst().orElseThrow();
+      ResourceLocation texture = ResourceLocation.parse("fiskheroes:textures/heroes/agent_liberty_blade.png");
+      ModelBipedMultiLayer model = new ModelBipedMultiLayer(ModelBipedMultiLayer.createLayer().bakeRoot());
+      List<RenderType> types = new ArrayList<>();
+      List<float[]> vertices = new ArrayList<>();
+      MultiBufferSource buffers = type -> {
+         types.add(type);
+         return new VertexConsumer() {
+            @Override
+            public VertexConsumer addVertex(float x, float y, float z) {
+               vertices.add(new float[]{x, y, z});
+               return this;
+            }
+
+            @Override
+            public VertexConsumer setColor(int r, int g, int b, int a) {
+               return this;
+            }
+
+            @Override
+            public VertexConsumer setUv(float u, float v) {
+               return this;
+            }
+
+            @Override
+            public VertexConsumer setUv1(int u, int v) {
+               return this;
+            }
+
+            @Override
+            public VertexConsumer setUv2(int u, int v) {
+               return this;
+            }
+
+            @Override
+            public VertexConsumer setNormal(float x, float y, float z) {
+               return this;
+            }
+         };
+      };
+
+      HeroEffectPipeline.State state = HeroEffectPipeline.push();
+      try {
+         EffectAccess.contextualize(blade, renderer);
+         renderer.renderSlot = SlotType.CHESTPLATE.ordinal();
+         blade.unfold = 1.0F;
+         blade.render();
+         blade.unfold = 0.5F;
+         blade.render();
+         List<HeroEffectRenderer> queue = state.get(SlotType.CHESTPLATE.ordinal());
+         assertEquals(2, queue.size());
+         EffectRenderState.current = new EffectRenderState(new PoseStack(), buffers, 0, 0);
+
+         EffectRenderState.current.reset(false, null);
+         renderer.renderEffects(queue.subList(0, 1), model, null, SlotType.CHESTPLATE.ordinal(), HeroRenderer.Pass.BASE);
+         assertEquals(List.of(SHRenderTypes.heroEffect(texture, false, false, false, true, true)), List.copyOf(new java.util.LinkedHashSet<>(types)));
+         assertEquals(6 * (1 + 2 * 2) * 8, vertices.size(), "o escudo pequeno tem 6 segmentos de espinha, cada um com 2 lados de 2 partes, de 8 vértices");
+         assertTrue(!EffectRenderState.current.cull, "o shield não devolveu o cull");
+         float open = spread(vertices);
+
+         vertices.clear();
+         renderer.renderEffects(queue.subList(1, 2), model, null, SlotType.CHESTPLATE.ordinal(), HeroRenderer.Pass.BASE);
+         assertTrue(spread(vertices) < open, "pela metade, o escudo não encolheu");
+
+         vertices.clear();
+         model.rightArm.visible = false;
+         renderer.renderEffects(queue, model, null, SlotType.CHESTPLATE.ordinal(), HeroRenderer.Pass.BASE);
+         assertTrue(vertices.isEmpty(), "o shield desenhou com o braço escondido");
+      } finally {
+         EffectRenderState.current = null;
+         HeroEffectPipeline.pop();
+      }
+   }
+
+   /** A maior distância em Y entre os vértices desenhados. */
+   private static float spread(List<float[]> vertices) {
+      float min = Float.MAX_VALUE;
+      float max = -Float.MAX_VALUE;
+      for (float[] v : vertices) {
+         min = Math.min(min, v[1]);
+         max = Math.max(max, v[1]);
+      }
+
+      return max - min;
    }
 
    /** Os Mixins de cliente das animações se aplicam (com defaultRequire = 1, uma injeção que não acha o alvo quebra aqui). */
