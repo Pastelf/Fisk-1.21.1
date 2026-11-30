@@ -72,8 +72,7 @@ public enum ClientInputHandler {
 
          if (c != null) {
             long l = System.currentTimeMillis() - this.systemTime;
-            // STUB(port): o limite escalava com TickrateHandler.clientTickrate (câmera lenta, camada 4); por enquanto 20.
-            if ((float)l <= 200.0F * (20.0F / 20.0F)) {
+            if ((float)l <= 200.0F * (20.0F / TickrateHandler.clientTickrate)) {
                int i = (int)Math.signum(event.getScrollDeltaY());
                if (i != 0) {
                   c.accept(i);

@@ -4,6 +4,7 @@
   "package": "com.fiskmods.heroes.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "MixinEntity",
     "MixinFoodData"
   ],
   "client": [],

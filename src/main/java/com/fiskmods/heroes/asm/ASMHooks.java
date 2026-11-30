@@ -10,10 +10,12 @@ import java.util.OptionalDouble;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import com.fiskmods.heroes.common.hero.modifier.ModifierSuperSpeed;
 
 /**
  * Os ganchos que o coremod do original injetava no vanilla. Na 1.21 cada um vira atributo, evento ou Mixin (tabela no
- * PORTING). STUB(port): por enquanto só as contas de escala e o intervalo de cura (MixinFoodData).
+ * PORTING). STUB(port): por enquanto só as contas de escala, o intervalo de cura (MixinFoodData) e a descida do speedster (MixinEntity).
  */
 public class ASMHooks {
    public static float getStrengthScale(Entity entity) {
@@ -27,6 +29,11 @@ public class ASMHooks {
 
    public static float getModifiedEntityScale(Entity entity) {
       return Math.max(Vars.SCALE.get(entity), 1.0F);
+   }
+
+   /** Usado pelo MixinEntity, no fim de Entity.collide. */
+   public static Vec3 moveEntityStepDown(Entity entity, Vec3 movement, Vec3 collided) {
+      return ModifierSuperSpeed.moveEntityStepDown(entity, movement, collided);
    }
 
    /** Usado pelo MixinFoodData. */

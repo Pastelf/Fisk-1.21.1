@@ -11,6 +11,10 @@ import com.fiskmods.heroes.common.container.SHMenus;
 import com.fiskmods.heroes.common.data.var.DataEventHandler;
 import com.fiskmods.heroes.common.event.CommonEntityHandler;
 import com.fiskmods.heroes.common.event.CommonEventHandler;
+import com.fiskmods.heroes.common.event.TickrateHandler;
+import com.fiskmods.heroes.common.command.CommandForceSlow;
+import com.fiskmods.heroes.common.data.SHServerData;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import com.fiskmods.heroes.common.proxy.CommonProxy;
 import com.fiskmods.heroes.common.data.SHAttachments;
 import com.fiskmods.heroes.common.entity.SHEntities;
@@ -74,6 +78,10 @@ public class FiskHeroes {
         NeoForge.EVENT_BUS.register(CommonEntityHandler.INSTANCE);
         NeoForge.EVENT_BUS.register(CommonEventHandler.INSTANCE);
         NeoForge.EVENT_BUS.register(CommonSuitHandler.INSTANCE);
+        NeoForge.EVENT_BUS.register(TickrateHandler.INSTANCE);
+        NeoForge.EVENT_BUS.register(SHServerData.Events.INSTANCE);
+        // Port: era o FMLServerStartingEvent.registerServerCommand; STUB(port): os outros 7 comandos entram na Fase 6.
+        NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, e -> CommandForceSlow.register(e.getDispatcher()));
         modBus.addListener(FiskHeroes::commonSetup);
 
         container.registerConfig(ModConfig.Type.SERVER, SHConfig.SERVER_SPEC);

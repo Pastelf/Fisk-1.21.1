@@ -1,6 +1,7 @@
 package com.fiskmods.heroes.common.event;
 
 import com.fiskmods.heroes.common.network.MessageBroadcastState;
+import com.fiskmods.heroes.common.network.MessageForceSlow;
 import com.fiskmods.heroes.common.network.SHNetworkManager;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
@@ -35,6 +36,10 @@ public enum CommonEventHandler {
    @SubscribeEvent
    public void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
       syncSelf(event.getEntity());
+      // Port: o forceSlow também ia no MessagePlayerJoin.
+      if (event.getEntity() instanceof ServerPlayer player) {
+         SHNetworkManager.sendTo(new MessageForceSlow(TickrateHandler.getForceSlow()), player);
+      }
    }
 
    @SubscribeEvent

@@ -32,7 +32,7 @@ Tudo o que é preciso para retomar está neste repositório; só o código origi
 - FiskTag e Gameboii ficam de fora (stubs onde o núcleo depende deles).
 - O Pedro testa no jogo pelo IntelliJ (`runClient`): ao fim de uma camada com algo visível, pedir o teste e dizer o que procurar no log. A confirmação dele entra no PORTING ("Confirmado no jogo").
 
-**Onde parou:** Fase 4, camada 4 (câmera lenta com tick rate, o resto do que o Flash usa). Depois, a sugestão é a renderização só do traje do Flash (começo da Fase 5), para ter o primeiro herói completo.
+**Onde parou:** Fase 4 com as 4 camadas feitas (o Flash jogável, sem render). Próximo: a renderização só do traje do Flash (começo da Fase 5: modelo e textura do traje no player, `HumanoidModel`/`RenderLayer`), para fechar o primeiro herói completo.
 
 ---
 
@@ -61,7 +61,7 @@ Legenda: [x] feito · [~] em andamento · [ ] a fazer
 - [x] Projeto ModDevGradle (NeoForge 21.1.268) e `neoforge.mods.toml` com créditos — compila (`gradlew build`)
 - [x] Registros com `DeferredRegister`: itens, blocos, entidades, block entities, sons, menus, partículas, efeitos, data components e as 7 abas criativas (ícones provisórios)
 - [x] Config com `ModConfigSpec`: SERVER (qrSpread; sincroniza sozinho), STARTUP (jsOptimisticTypes) e CLIENT (HUD, teclas, milhas...). Lista "Unphasable Blocks" virou a tag `#fiskheroes:unphasable`
-- [~] Rede: `SHNetworkManager` com `sendTo*` no lugar do `wrapper`; feitas `MessageData.Sync`/`Broadcast`, `MessageBroadcastState`, `MessageUpdateWornSuit`, `MessageInteraction` e `MessageKeyFuncPress` (6 de 50)
+- [~] Rede: `SHNetworkManager` com `sendTo*` no lugar do `wrapper`; feitas `MessageData.Sync`/`Broadcast`, `MessageBroadcastState`, `MessageUpdateWornSuit`, `MessageInteraction`, `MessageKeyFuncPress`, `MessageOnGround`, `MessageSetTemperature` e `MessageForceSlow` (9 de 50)
 - [x] Data Attachments `player_data` (copiado na morte com `copyHandler`, como o `Clone` do original) e `entity_data`; o `player_data` guarda o `DataContainer` com as DataVars
 - [x] `fiskheroes.mixins.json` configurado (vazio, pacote `com.fiskmods.heroes.mixin`)
 
@@ -126,7 +126,12 @@ Convenções do port:
    - O dano do golpe: o original trocava o valor do vanilla pelo dele (e refazia o crítico). Na 1.21 o golpe já vem com recarga do ataque, crítico e varredura; aqui o valor do vanilla é multiplicado pela razão entre o dano do traje e o normal, para essas mecânicas continuarem valendo. Força e Fraqueza entram somadas, como no vanilla da 1.21 (no original eram multiplicadores).
    - A regeneração por saturação da 1.21 (a cada 10 ticks) também usa o fator; ela não existia na 1.7.10.
    - Ficam como `// STUB(port)`: mobs com traje (`attackEntityMelee`), gancho preso no alvo, pulo durante o balanço na teia, flechas especiais e projéteis do mod, e os DamageSources do mod (`ExtendedDamage`; `isMeleeDamage` usa o critério do vanilla para "indireto").
-4. [ ] Câmera lenta (tick rate), FOV com supervelocidade e o resto do que o Flash usa
+4. [x] Câmera lenta e o resto do que o Flash usa: `TickrateHandler` (com todos os jogadores em câmera lenta, ou com o `/forceslow`, o jogo roda a 4 ticks por segundo, nas mesmas contas do original), `MessageForceSlow` (no login e no comando), o comando `/forceslow` (Brigadier, nível 3), o `forceSlow` gravado no mundo (`SHServerData`, `data/fiskheroes.dat`), o tom dos sons proporcional ao ritmo e a janela da roda do mouse no cliente (`ClientEventHandler`), e o speedster "grudando" no chão ao descer degraus e rampas (`ModifierSuperSpeed.moveEntityStepDown`, Mixin `MixinEntity` no fim de `Entity.collide`). O FOV com supervelocidade já tinha entrado na camada 2. `FlashSlowMotionGameTests`: o `/forceslow` dá 4, 12, 2 e 20 ticks/s; a câmera lenta liga com o traje e desliga sem ele; correndo, o Flash desce 2 blocos junto com o chão, e andando não.
+   - Port: o tick rate é o nativo da 1.21 (`ServerTickRateManager`), no lugar do coremod no `MinecraftServer.run` e do `Timer` do cliente por reflexão. O servidor manda o ritmo para os clientes e o timer do cliente segue o do mundo, então o cliente não calcula mais o próprio ritmo; o `clientTickrate` só espelha o do mundo. O handler só mexe no ritmo quando o valor calculado muda, para um `/tick rate` do vanilla continuar valendo enquanto ninguém usa a câmera lenta.
+   - Port: com o servidor vazio, o original também entrava em câmera lenta (ninguém "fora" dela); aqui precisa de pelo menos um jogador.
+   - Port: o original recriava o som com o tom multiplicado (`SoundSH`); na 1.21 o tom final só existe depois do `resolve`, então o som é embrulhado e só o `getPitch` muda.
+   - Os sons do Flash (corrida, câmera lenta, máscara) **não podem ser portados com o que temos**: o `fisk_src_legivel.zip` não traz a pasta `sounds/` nem o `sounds.json`. Precisam vir do jar original do 2.4.0 (Fase 6, assets), junto com o `SoundDispatcher` que toca os sons dos heropacks.
+   - Ficam como `// STUB(port)`: o resto do `ClientEventHandler` (telas, sons na Lua, o som "bAtFiSh"), os outros 7 comandos, `LegacyHeroManager` e `RuleHandler` no `SHServerData`, o anel do Flash (`flash_ring`, itens da Fase 6) e o resto do `CTEntity` (o phasing, `noClipCollide`).
 
 ### Fase 5: renderização
 - [ ] Traje no player (PlayerRenderer / HumanoidModel)
@@ -142,7 +147,7 @@ Convenções do port:
 - [ ] GUIs (29) e containers (18) → `Menu`/`Screen`, incluindo o fabricator
 - [ ] Receitas customizadas (15) → `RecipeType`/`RecipeSerializer`
 - [ ] Projéteis (28), flechas (26), armas (25)
-- [ ] Poções → `MobEffect`; spells (11); comandos (8) → Brigadier
+- [ ] Poções → `MobEffect`; spells (11); comandos (8) → Brigadier (feito: `/forceslow`)
 - [ ] Assets: `sounds.json`, pastas de textura no padrão 1.21 (`.lang` → JSON já feito: en_us, zh_cn, zh_tw; chaves dos itens ainda no formato antigo)
 - [ ] Conquistas → advancements
 

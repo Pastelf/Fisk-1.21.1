@@ -31,6 +31,7 @@ public final class SHNetworkManager {
         registrar.playToClient(MessageBroadcastState.TYPE, MessageBroadcastState.STREAM_CODEC, MessageBroadcastState::handle);
         registrar.playBidirectional(MessageInteraction.TYPE, MessageInteraction.STREAM_CODEC, MessageInteraction::handle);
         registrar.playBidirectional(MessageKeyFuncPress.TYPE, MessageKeyFuncPress.STREAM_CODEC, MessageKeyFuncPress::handle);
+        registrar.playToClient(MessageForceSlow.TYPE, MessageForceSlow.STREAM_CODEC, MessageForceSlow::handle);
         registrar.playToClient(MessageOnGround.TYPE, MessageOnGround.STREAM_CODEC, MessageOnGround::handle);
         registrar.playToClient(MessageSetTemperature.TYPE, MessageSetTemperature.STREAM_CODEC, MessageSetTemperature::handle);
         registrar.playToClient(MessageUpdateWornSuit.TYPE, MessageUpdateWornSuit.STREAM_CODEC, MessageUpdateWornSuit::handle);

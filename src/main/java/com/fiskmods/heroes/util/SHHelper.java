@@ -230,4 +230,8 @@ public class SHHelper {
 
       return amount * calculateItemDamage(attacker, hero, target, source) / vanilla;
    }
+
+   public static float getStepDownHeight(Entity entity) {
+      return Vars.SPEEDING.get(entity) ? (float)Vars.SPEED.get(entity).byteValue() : 0.0F;
+   }
 }
