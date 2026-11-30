@@ -10,6 +10,32 @@ Port feito por Pedro Morales Assef, com permissão escrita do autor. Os crédito
 
 ---
 
+## Como continuar (em uma conversa nova)
+
+Tudo o que é preciso para retomar está neste repositório; só o código original fica de fora.
+
+**Preparar o ambiente**
+1. Clonar o repositório e extrair o `fisk_src_legivel.zip` (código original decompilado, nomes MCP) em `reference/`. A pasta está no `.gitignore`: **nunca versionar**.
+2. Fontes do Minecraft e da NeoForge para consulta: depois do primeiro build, estão em `build/moddev/artifacts/neoforge-21.1.268-sources.jar` (extrair numa pasta fora do repositório).
+3. Se `resources.download.minecraft.net` estiver bloqueado na máquina, usar `-PofflineAssets` em todos os comandos do Gradle.
+
+**Comandos**
+- `./gradlew build test -PofflineAssets`: compila e roda os testes de unidade (rodam dentro do FML, com o mod carregado).
+- `./gradlew runGameTestServer -PofflineAssets`: sobe um mundo, roda os GameTests (`src/gametest`) e sai. Tem que terminar com "All N required tests passed".
+- `tools/`: os scripts de tradução e de stubs (ver `tools/README.md`).
+
+**Convenções**
+- Mesmo pacote e mesmo nome de classe do original; nomes Mojang da 1.21.1.
+- Tudo que fica para depois leva `// STUB(port): ...` dizendo o que falta e em que fase entra.
+- Cada artefato do decompilador corrigido leva um comentário curto; cada mudança de comportamento por causa da 1.21 leva um comentário `Port:` e entra nas notas da camada aqui no PORTING.
+- Ao terminar cada camada: `gradlew build test` (e os GameTests, quando a camada mexe em jogabilidade), depois commit e push direto no `main`, com mensagem em português, com o checklist deste arquivo atualizado no mesmo commit.
+- FiskTag e Gameboii ficam de fora (stubs onde o núcleo depende deles).
+- O Pedro testa no jogo pelo IntelliJ (`runClient`): ao fim de uma camada com algo visível, pedir o teste e dizer o que procurar no log. A confirmação dele entra no PORTING ("Confirmado no jogo").
+
+**Onde parou:** Fase 4, camada 4 (câmera lenta com tick rate, o resto do que o Flash usa). Depois, a sugestão é a renderização só do traje do Flash (começo da Fase 5), para ter o primeiro herói completo.
+
+---
+
 ## Checklist
 
 Legenda: [x] feito · [~] em andamento · [ ] a fazer
