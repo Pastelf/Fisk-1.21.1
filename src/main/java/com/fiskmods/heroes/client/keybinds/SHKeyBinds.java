@@ -31,6 +31,8 @@ public class SHKeyBinds {
          return Minecraft.getInstance().options.keyAttack;
       } else if (index == KeyIndex.USE) {
          return Minecraft.getInstance().options.keyUse;
+      } else if (index == KeyIndex.SPRINT) {
+         return Minecraft.getInstance().options.keySprint;
       }
       return index >= 0 && index < KEY_MAPPINGS.length ? KEY_MAPPINGS[index] : null;
    }

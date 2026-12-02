@@ -290,4 +290,70 @@ public class SHHelper {
          return true;
       }
    }
+
+   /**
+    * A batida do voo: contra a parede fere e pode parar o voo, contra os mobs fere e empurra os que estão em volta.
+    * Port: os sons de queda viraram os SoundEvents da 1.21, e o maxHurtResistantTime são os 20 ticks fixos.
+    */
+   public static void doFlightCollision(LivingEntity entity, Hero hero, com.fiskmods.heroes.common.hero.power.ModifierEntry e, DataVar<Boolean> var, double vel) {
+      if (!entity.level().isClientSide && !entity.noPhysics) {
+         com.fiskmods.heroes.common.hero.power.prop.Collision c = com.fiskmods.heroes.common.hero.power.PowerProperty.COLLISION.getOr(e, com.fiskmods.heroes.common.hero.power.prop.Collision.GLIDING);
+         if (c.any()) {
+            Vec3 motion = entity.getDeltaMovement();
+            double newVel = motion.length();
+            double acceleration = vel - newVel;
+            boolean flag = true;
+            if (entity.horizontalCollision) {
+               float f = (float)(acceleration * 10.0 - 3.0);
+               if (f > 0.0F) {
+                  if (c.blocksDamage) {
+                     entity.playSound(f > 4.0F ? net.minecraft.sounds.SoundEvents.PLAYER_BIG_FALL : net.minecraft.sounds.SoundEvents.PLAYER_SMALL_FALL, 1.0F, 1.0F);
+                     entity.hurt(com.fiskmods.heroes.common.damage.ModDamageSources.FLY_INTO_WALL.apply(entity.level()), f);
+                  }
+
+                  if (c.blocksStop) {
+                     flag = false;
+                     var.set(entity, false).sync();
+                  }
+
+                  if (e != null) {
+                     e.dispatchSoundAtEntity(entity, SoundTrigger.IMPACT_BLOCK);
+                  }
+               }
+            }
+
+            float damage;
+            if (flag && c.entitiesDamage && (damage = (float)newVel * 5.0F - 2.0F) > 0.0F) {
+               net.minecraft.world.phys.AABB aabb = entity.getBoundingBox().inflate((double)entity.getBbWidth(), 0.0, (double)entity.getBbWidth());
+               java.util.List<LivingEntity> list = entity.level().getEntitiesOfClass(LivingEntity.class, aabb);
+               damage = ArmorAttribute.IMPACT_DAMAGE.get(entity, hero, damage);
+               float knockback = com.fiskmods.heroes.common.hero.power.PowerProperty.KNOCKBACK.getOr(e, 0.75F);
+               flag = false;
+
+               for (LivingEntity target : list) {
+                  if (target != entity && target.hurt(com.fiskmods.heroes.common.damage.ModDamageSources.COLLISION.apply(entity), damage)) {
+                     if (knockback > 0.0F) {
+                        target.setDeltaMovement(target.getDeltaMovement().add(motion.x * (double)knockback, motion.y * (double)knockback + 0.1, motion.z * (double)knockback));
+                        target.hasImpulse = true;
+                     }
+
+                     flag = true;
+                  }
+               }
+
+               if (flag) {
+                  entity.invulnerableTime = 20;
+                  entity.fallDistance = 0.0F;
+                  if (c.entitiesStop) {
+                     var.set(entity, false).sync();
+                  }
+
+                  if (e != null) {
+                     e.dispatchSoundAtEntity(entity, SoundTrigger.IMPACT_ENTITY);
+                  }
+               }
+            }
+         }
+      }
+   }
 }

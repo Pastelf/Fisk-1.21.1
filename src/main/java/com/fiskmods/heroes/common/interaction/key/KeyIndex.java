@@ -14,6 +14,8 @@ public final class KeyIndex {
    public static final int ATTACK = -2;
    /** O botão de usar item do vanilla (o bloqueio do escudo: keyBindUseItem no original). */
    public static final int USE = -3;
+   /** A tecla de correr do vanilla (keyBindSprint no original: o voo com impulso). */
+   public static final int SPRINT = -4;
    public static final int MASK = 0;
    public static final int WEAPON = 1;
    public static final int ABILITY_1 = 2;

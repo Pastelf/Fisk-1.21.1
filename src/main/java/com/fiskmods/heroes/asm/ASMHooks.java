@@ -15,7 +15,7 @@ import com.fiskmods.heroes.common.hero.modifier.ModifierSuperSpeed;
 
 /**
  * Os ganchos que o coremod do original injetava no vanilla. Na 1.21 cada um vira atributo, evento ou Mixin (tabela no
- * PORTING). STUB(port): por enquanto só as contas de escala, o intervalo de cura (MixinFoodData) e a descida do speedster (MixinEntity).
+ * PORTING). STUB(port): por enquanto só as contas de escala, o intervalo de cura (MixinFoodData) e a descida do speedster (MixinEntity) e o movimento do voo (MixinLivingEntity).
  */
 public class ASMHooks {
    public static float getStrengthScale(Entity entity) {
@@ -45,5 +45,20 @@ public class ASMHooks {
       } else {
          return rate;
       }
+   }
+
+   /**
+    * O movimento dos poderes no lugar do vanilla (MixinLivingEntity, no começo do travel). Port: o isServerWorld do
+    * 1.7.10 (verdadeiro no servidor e no jogador do próprio cliente) virou o isControlledByLocalInstance da 1.21.
+    * STUB(port): o planar (ModifierGliding) e o escalar paredes (ModifierWallCrawling) entram com os seus modifiers.
+    */
+   public static boolean moveEntityWithHeading(net.minecraft.world.entity.LivingEntity entity, float strafe, float forward) {
+      if (HeroTracker.isTracking(entity) && entity.isControlledByLocalInstance()) {
+         if (com.fiskmods.heroes.common.hero.modifier.ModifierControlledFlight.moveEntityWithHeading(entity, strafe, forward)) {
+            return true;
+         }
+      }
+
+      return false;
    }
 }
