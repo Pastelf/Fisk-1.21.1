@@ -391,6 +391,81 @@ class HeroRenderersTest {
    }
 
    /**
+    * A joia do Visão: um overlay com a textura "stone" só na passada de brilho, com a opacidade do beam_charge. Cheio,
+    * desenha a cabeça com a textura da joia na passada de brilho, e nada na normal.
+    */
+   @Test
+   void visionStoneGlowsInTheGlowPass() throws Exception {
+      HeroIteration vision = HeroIteration.get("fiskheroes:vision");
+      JSHeroRenderer js = JSHeroRenderer.READER.read(RESOURCES, vision.getRegistryName(), vision.getName());
+      js.load(RESOURCES);
+      HeroRendererJS renderer = new HeroRendererJS("fiskheroes", js);
+      HeroEffectOverlay stone = (HeroEffectOverlay)js.effects.stream().filter(HeroEffectOverlay.class::isInstance).findFirst().orElseThrow();
+      HeroEffectPipeline.State state = HeroEffectPipeline.push();
+      try {
+         EffectAccess.contextualize(stone, renderer);
+         renderer.renderSlot = SlotType.HELMET.ordinal();
+         stone.opacity = 1.0F;
+         stone.render();
+         List<HeroEffectRenderer> queue = state.get(SlotType.HELMET.ordinal());
+         assertEquals(1, queue.size(), "a joia não entrou na fila do capacete");
+
+         List<RenderType> types = new ArrayList<>();
+         int[] vertices = new int[1];
+         MultiBufferSource buffers = type -> {
+            types.add(type);
+            return new VertexConsumer() {
+               @Override
+               public VertexConsumer addVertex(float x, float y, float z) {
+                  vertices[0]++;
+                  return this;
+               }
+
+               @Override
+               public VertexConsumer setColor(int r, int g, int b, int a) {
+                  return this;
+               }
+
+               @Override
+               public VertexConsumer setUv(float u, float v) {
+                  return this;
+               }
+
+               @Override
+               public VertexConsumer setUv1(int u, int v) {
+                  return this;
+               }
+
+               @Override
+               public VertexConsumer setUv2(int u, int v) {
+                  return this;
+               }
+
+               @Override
+               public VertexConsumer setNormal(float x, float y, float z) {
+                  return this;
+               }
+            };
+         };
+         ResourceLocation layer1 = ResourceLocation.parse("fiskheroes:textures/heroes/vision_layer1.png");
+         ResourceLocation texture = ResourceLocation.parse("fiskheroes:textures/heroes/vision_stone.png");
+         ModelBipedMultiLayer model = new ModelBipedMultiLayer(ModelBipedMultiLayer.createLayer().bakeRoot());
+         renderer.setupRenderLayers(model, SlotType.HELMET.ordinal());
+         EffectRenderState.current = new EffectRenderState(new PoseStack(), buffers, 0, 0).reset(false, layer1);
+         renderer.renderEffects(queue, model, null, SlotType.HELMET.ordinal(), HeroRenderer.Pass.BASE);
+         assertTrue(types.isEmpty(), "a joia desenhou na passada normal");
+
+         EffectRenderState.current.reset(true, layer1);
+         renderer.renderEffects(queue, model, null, SlotType.HELMET.ordinal(), HeroRenderer.Pass.GLOW);
+         assertTrue(!types.isEmpty() && types.stream().allMatch(t -> t.toString().contains(texture.toString())), "a joia não usou a textura dela: " + types);
+         assertTrue(vertices[0] > 0, "a joia não desenhou nada");
+      } finally {
+         EffectRenderState.current = null;
+         HeroEffectPipeline.pop();
+      }
+   }
+
+   /**
     * O shield (a lâmina do Agent Liberty, presa no braço direito) desenha o escudo retrátil com a textura "blade", com
     * cull, na passada normal; com o braço escondido nesta peça, não desenha nada. Aberto pela metade, o modelo encolhe.
     */
