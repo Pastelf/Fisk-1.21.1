@@ -9,6 +9,9 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.ItemRenderer;
+import com.mojang.blaze3d.systems.RenderSystem;
+import org.joml.Matrix4f;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 
@@ -73,6 +76,43 @@ public final class SHRenderTypes extends RenderType {
 
          return create("fiskheroes_hero_effect", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, true, true, builder.createCompositeState(true));
       });
+   }
+
+   /** O tempo (ticks da entidade) que a matriz de textura do campo de força lê ao desenhar. Só na thread de render. */
+   public static float forcefieldTicks;
+   private static final RenderType[] FORCEFIELD = new RenderType[2];
+
+   /**
+    * Uma camada do campo de força: o brilho de encantamento (no 1.7.10, o enchanted_item_glint) com a matriz de textura
+    * do original (escala 1/3, giro de 30° ou -30° e o deslocamento que corre com o tempo), somado (SRC_ALPHA/ONE), sem
+    * escrever profundidade e com luz cheia. Port: o shader do redemoinho de energia (o do creeper carregado) é o da 1.21
+    * que usa a cor do vértice e a matriz de textura.
+    */
+   public static RenderType forcefield(int layer) {
+      if (FORCEFIELD[layer] == null) {
+         FORCEFIELD[layer] = create(
+            "fiskheroes_forcefield_" + layer,
+            DefaultVertexFormat.NEW_ENTITY,
+            VertexFormat.Mode.QUADS,
+            1536,
+            false,
+            true,
+            RenderType.CompositeState.builder()
+               .setShaderState(RENDERTYPE_ENERGY_SWIRL_SHADER)
+               .setTextureState(new RenderStateShard.TextureStateShard(ItemRenderer.ENCHANTED_GLINT_ITEM, true, false))
+               .setTexturingState(new RenderStateShard.TexturingStateShard("fiskheroes_forcefield_texturing_" + layer, () -> {
+                  float f1 = forcefieldTicks * (0.001F + (float)layer * 0.003F) * 20.0F;
+                  float f2 = 0.33333334F;
+                  RenderSystem.setTextureMatrix(new Matrix4f().scale(f2).rotateZ((float)Math.toRadians(30 - layer * 60)).translate(0.0F, f1, 0.0F));
+               }, RenderSystem::resetTextureMatrix))
+               .setTransparencyState(LIGHTNING_TRANSPARENCY)
+               .setCullState(CULL)
+               .setWriteMaskState(COLOR_WRITE)
+               .createCompositeState(false)
+         );
+      }
+
+      return FORCEFIELD[layer];
    }
 
    private record LineKey(float width, boolean additive, boolean depthMask) {

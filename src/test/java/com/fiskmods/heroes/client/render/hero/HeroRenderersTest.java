@@ -63,6 +63,10 @@ import com.fiskmods.heroes.client.render.hero.property.PropAccess;
 import com.fiskmods.heroes.client.render.hero.property.RenderPropCameraShake;
 import com.fiskmods.heroes.client.render.hero.property.RenderPropTrail;
 import com.fiskmods.heroes.client.render.hero.property.RenderPropOpacity;
+import com.fiskmods.heroes.client.render.hero.property.RenderPropForcefield;
+import com.fiskmods.heroes.client.render.hero.property.RenderPropGravityManip;
+import com.fiskmods.heroes.client.render.hero.property.RenderPropLivery;
+import com.fiskmods.heroes.client.model.ModelSphere;
 import com.fiskmods.heroes.client.pack.json.hero.SlotType;
 import com.fiskmods.heroes.common.hero.HeroIteration;
 import com.fiskmods.heroes.pack.TestPacks;
@@ -1359,6 +1363,36 @@ class HeroRenderersTest {
       state.opacity = 0.8F;
       state.reset(false, tex);
       assertEquals(SHRenderTypes.heroEffect(tex, false, false, false, true, false), state.renderType());
+   }
+
+   /**
+    * As propriedades forcefield, gravity_manipulation e livery: o Anti-Monitor liga o campo de força, que sem entidade
+    * (shield_blocking_timer 0) fica com opacidade 0 e não desenha; a esfera 36x18 tem 36 * 18 quads. O Harbinger dá a
+    * cor da gravidade e o Arsenal as pinturas da flecha e da aljava.
+    */
+   @Test
+   void forcefieldGravityAndLiveryProperties() throws Exception {
+      HeroRendererJS antiMonitor = load("fiskheroes:anti_monitor");
+      RenderPropForcefield forcefield = antiMonitor.getAnyProp(RenderPropForcefield.class);
+      assertNotNull(forcefield, "o Anti-Monitor não ligou o campo de força");
+      assertTrue(!forcefield.shouldRender(null), "o campo de força desenha com o escudo baixado");
+      assertEquals(0.0F, forcefield.opacity, 1.0E-6F);
+      assertEquals(0xFFD3A8, forcefield.color.getHex());
+      assertEquals(36 * 18 * 4, new ModelSphere(1.0F, 36, 18).vertexCount());
+
+      RenderPropGravityManip gravity = load("fiskheroes:harbinger").getAnyProp(RenderPropGravityManip.class);
+      assertNotNull(gravity, "o Harbinger não ligou a cor da gravidade");
+      assertEquals(0x00A5FF, gravity.color.getHex());
+
+      List<RenderPropLivery> liveries = load("fiskheroes:arsenal").getAllProps(RenderPropLivery.class);
+      assertEquals(List.of("ARROW", "QUIVER"), liveries.stream().map(t -> t.weaponType).toList());
+   }
+
+   private static HeroRendererJS load(String hero) throws Exception {
+      HeroIteration iter = HeroIteration.get(hero);
+      JSHeroRenderer js = JSHeroRenderer.READER.read(RESOURCES, iter.getRegistryName(), iter.getName());
+      js.load(RESOURCES);
+      return new HeroRendererJS("fiskheroes", js);
    }
 
    /**
