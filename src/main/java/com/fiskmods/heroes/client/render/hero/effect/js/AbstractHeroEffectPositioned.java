@@ -140,16 +140,21 @@ public abstract class AbstractHeroEffectPositioned extends HeroEffectJS {
        * entrega o "postRender" da parte (levar a matriz até ela).
        */
       private void renderAnchored(ModelBipedMultiLayer model, Entity entity, boolean opposite, Consumer<Runnable> render) {
+         renderAnchored(this.anchor, model, entity, opposite, render);
+      }
+
+      /** Port: estático para os outros efeitos com âncora (opening_mask, ears, antennae, wings) usarem o mesmo caminho. */
+      static void renderAnchored(AnchorHolder anchor, ModelBipedMultiLayer model, Entity entity, boolean opposite, Consumer<Runnable> render) {
          PoseStack pose = state().pose;
-         CubeOffset cubeOffset = this.anchor.getOffset();
+         CubeOffset cubeOffset = anchor.getOffset();
          if (cubeOffset != null) {
             cubeOffset.primeAndApply(entity);
          }
 
-         if (this.anchor.shouldIgnoreAnchor()) {
+         if (anchor.shouldIgnoreAnchor()) {
             render.accept(() -> {});
          } else {
-            BodyPart part = opposite ? this.anchor.getPart().opposite() : this.anchor.getPart();
+            BodyPart part = opposite ? anchor.getPart().opposite() : anchor.getPart();
             ModelPart r = part.getPart(model);
             if (r.visible && !r.skipDraw) {
                render.accept(() -> r.translateAndRotate(pose));
@@ -157,12 +162,19 @@ public abstract class AbstractHeroEffectPositioned extends HeroEffectJS {
          }
       }
 
-      /** O CubeOffset.postRender do original: leva a matriz até o cubo (no lado espelhado, até o cubo do outro nome). */
       private void postRenderOffset(PoseStack pose, boolean isMirrored, float scale) {
-         CubeOffset cubeOffset = this.anchor.getOffset();
+         postRenderOffset(this.anchor, pose, isMirrored, scale);
+      }
+
+      /**
+       * O CubeOffset.postRender do original (HolderAccess.postRender): leva a matriz até o cubo (no lado espelhado, até o
+       * cubo do outro nome).
+       */
+      static void postRenderOffset(AnchorHolder anchor, PoseStack pose, boolean isMirrored, float scale) {
+         CubeOffset cubeOffset = anchor.getOffset();
          AbstractTblModelRenderer r = cubeOffset != null ? cubeOffset.getCube(isMirrored) : null;
          if (r != null) {
-            if (!isMirrored || !this.anchor.hasMirror()) {
+            if (!isMirrored || !anchor.hasMirror()) {
                postRenderCube(pose, r, 1, scale);
             } else if (cubeOffset.shouldGenerateMirror()) {
                postRenderCube(pose, r, -1, scale);

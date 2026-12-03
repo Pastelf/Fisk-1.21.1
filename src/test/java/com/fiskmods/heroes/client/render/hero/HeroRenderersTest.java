@@ -18,6 +18,13 @@ import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectPipeline;
 import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectRenderer;
 import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectShield;
 import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectLines;
+import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectJS;
+import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectChest;
+import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectEars;
+import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectAntennae;
+import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectOpeningMask;
+import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectArmOverlay;
+import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectWingsuit;
 import com.fiskmods.heroes.client.pack.json.beam.BeamAspect;
 import com.fiskmods.heroes.client.pack.json.beam.BeamRendererLaser;
 import com.fiskmods.heroes.client.pack.json.beam.BeamRendererLightning;
@@ -1057,5 +1064,170 @@ class HeroRenderersTest {
          b[part.ordinal()] = true;
       }
       return b;
+   }
+
+   /** Desenha o primeiro efeito do tipo dado no renderer do herói e devolve os vértices (as duas filas, na passada normal). */
+   private static <T> List<float[]> renderFirstEffect(String hero, Class<T> type, SlotType slot, java.util.function.Consumer<T> setup) throws Exception {
+      HeroIteration iter = HeroIteration.get(hero);
+      JSHeroRenderer js = JSHeroRenderer.READER.read(RESOURCES, iter.getRegistryName(), iter.getName());
+      js.load(RESOURCES);
+      HeroRendererJS renderer = new HeroRendererJS("fiskheroes", js);
+      T effect = type.cast(js.effects.stream().filter(type::isInstance).findFirst().orElseThrow(() -> new AssertionError(hero + " não tem " + type.getSimpleName())));
+      setup.accept(effect);
+      ModelBipedMultiLayer model = new ModelBipedMultiLayer(ModelBipedMultiLayer.createLayer().bakeRoot());
+      List<float[]> vertices = new ArrayList<>();
+      MultiBufferSource buffers = t -> new VertexConsumer() {
+         @Override
+         public VertexConsumer addVertex(float x, float y, float z) {
+            vertices.add(new float[]{x, y, z});
+            return this;
+         }
+
+         @Override
+         public VertexConsumer setColor(int r, int g, int b, int a) {
+            return this;
+         }
+
+         @Override
+         public VertexConsumer setUv(float u, float v) {
+            return this;
+         }
+
+         @Override
+         public VertexConsumer setUv1(int u, int v) {
+            return this;
+         }
+
+         @Override
+         public VertexConsumer setUv2(int u, int v) {
+            return this;
+         }
+
+         @Override
+         public VertexConsumer setNormal(float x, float y, float z) {
+            return this;
+         }
+      };
+
+      HeroEffectPipeline.State state = HeroEffectPipeline.push();
+      try {
+         EffectAccess.contextualize((HeroEffectJS)effect, renderer);
+         renderer.renderSlot = slot.ordinal();
+         ((HeroEffectJS)effect).render();
+         List<HeroEffectRenderer> queue = new ArrayList<>(state.get(slot.ordinal()));
+         queue.addAll(state.getLast());
+         assertEquals(1, queue.size(), type.getSimpleName() + " não entrou na fila");
+         EffectRenderState.current = new EffectRenderState(new PoseStack(), buffers, 0, 0).reset(false, null);
+         renderer.renderEffects(queue, model, null, slot.ordinal(), HeroRenderer.Pass.BASE);
+         assertTrue(!EffectRenderState.current.cull, type.getSimpleName() + " não devolveu o cull");
+         return vertices;
+      } finally {
+         EffectRenderState.current = null;
+         HeroEffectPipeline.pop();
+      }
+   }
+
+   private static float min(List<float[]> vertices, int axis) {
+      float min = Float.MAX_VALUE;
+      for (float[] v : vertices) {
+         min = Math.min(min, v[axis]);
+      }
+
+      return min;
+   }
+
+   /** O peito da Canário Negro: 9 quads na base e 9 na segunda camada, que sai 1 pixel do corpo (e a camada, 10% maior). */
+   @Test
+   void chestEffectExtrudesFromTheBody() throws Exception {
+      List<float[]> v = renderFirstEffect("fiskheroes:black_canary", HeroEffectChest.class, SlotType.CHESTPLATE, e -> {});
+      assertEquals(2 * 9 * 4, v.size());
+      assertEquals((-3.0F - 0.0F) / 16.0F * 1.1F, min(v, 2), 1.0E-4F, "a segunda camada sai 3 pixels à frente, 10% maior");
+   }
+
+   /** As orelhas (a gola do Doutor Estranho): um quad de cada lado. */
+   @Test
+   void earsEffectDrawsBothSides() throws Exception {
+      List<float[]> v = renderFirstEffect("fiskheroes:doctor_strange", HeroEffectEars.class, SlotType.CHESTPLATE, e -> {});
+      assertEquals(2 * 4, v.size());
+      assertTrue(v.get(0)[0] < 0.0F && v.get(4)[0] > 0.0F, "uma orelha de cada lado");
+   }
+
+   /** As antenas do Tick: 8 segmentos que se curvam 90° para a frente. */
+   @Test
+   void antennaeEffectBendsForward() throws Exception {
+      List<float[]> v = renderFirstEffect("fiskheroes:the_tick", HeroEffectAntennae.class, SlotType.HELMET, e -> {});
+      assertEquals(8 * 4, v.size());
+      float rise = 0.0F;
+      for (int i = 1; i <= 8; i++) {
+         rise += 0.0625F * (float)Math.cos(Math.toRadians(11.25 * i));
+      }
+
+      assertEquals(-0.5F - rise, min(v, 1), 1.0E-4F, "cada segmento já sai dobrado 90°/8 a mais que o anterior");
+      assertTrue(min(v, 2) < -0.125F - 0.2F, "a ponta não foi para a frente");
+   }
+
+   /** O cabelo do Deadpool Elvis: a cabeça e o chapéu de novo, deslocados conforme o progresso. */
+   @Test
+   void openingMaskMovesTheHead() throws Exception {
+      List<float[]> closed = renderFirstEffect("fiskheroes:deadpool_xmen/elvis", HeroEffectOpeningMask.class, SlotType.HELMET, e -> e.progress = 0.0F);
+      assertEquals(2 * 6 * 4, closed.size(), "a cabeça e o chapéu");
+      assertEquals(-8.55F / 16.0F, min(closed, 1), 1.0E-4F, "fechada, fica no lugar da cabeça (com o chapéu)");
+      List<float[]> open = renderFirstEffect("fiskheroes:deadpool_xmen/elvis", HeroEffectOpeningMask.class, SlotType.HELMET, e -> e.progress = 1.0F);
+      assertTrue(Math.abs(min(open, 1) - min(closed, 1)) > 0.1F, "aberta, não se mexeu");
+   }
+
+   /** A manopla do Crossbones: o braço direito de novo (com a L2), com a textura do efeito. */
+   @Test
+   void armOverlayRedrawsTheArm() throws Exception {
+      List<float[]> v = renderFirstEffect("fiskheroes:crossbones", HeroEffectArmOverlay.class, SlotType.CHESTPLATE, e -> e.progress = 0.0F);
+      assertEquals(2 * 6 * 4, v.size(), "o braço e a L2");
+      ModelBipedMultiLayer model = new ModelBipedMultiLayer(ModelBipedMultiLayer.createLayer().bakeRoot());
+      List<float[]> arm = new ArrayList<>();
+      model.rightArm.render(new PoseStack(), new VertexConsumer() {
+         @Override
+         public VertexConsumer addVertex(float x, float y, float z) {
+            arm.add(new float[]{x, y, z});
+            return this;
+         }
+
+         @Override
+         public VertexConsumer setColor(int r, int g, int b, int a) {
+            return this;
+         }
+
+         @Override
+         public VertexConsumer setUv(float u, float v) {
+            return this;
+         }
+
+         @Override
+         public VertexConsumer setUv1(int u, int v) {
+            return this;
+         }
+
+         @Override
+         public VertexConsumer setUv2(int u, int v) {
+            return this;
+         }
+
+         @Override
+         public VertexConsumer setNormal(float x, float y, float z) {
+            return this;
+         }
+      }, 0, 0);
+      for (int i = 0; i < v.size(); i++) {
+         assertArrayEquals(arm.get(i), v.get(i), 1.0E-5F, "fechada, no lugar do braço direito");
+      }
+   }
+
+   /** O traje planador do Homem-Aranha: um triângulo de cada lado, frente e verso, entre o braço e o corpo. */
+   @Test
+   void wingsuitSpansArmAndBody() throws Exception {
+      List<float[]> v = renderFirstEffect("fiskheroes:spider_man", HeroEffectWingsuit.class, SlotType.CHESTPLATE, e -> e.unfold = 1.0F);
+      assertEquals(2 * 2 * 4, v.size());
+      assertTrue(v.stream().anyMatch(p -> Math.abs(p[0] + 0.25F) < 1.0E-4F && Math.abs(p[1] - 17.0F / 16.0F) < 1.0E-4F), "o ponto do corpo");
+      // O braço direito fica em (-5, 2, 0), inclinado 0,1 rad em Z.
+      org.joml.Vector3f shoulder = new org.joml.Matrix4f().translate(-5.0F / 16.0F, 2.0F / 16.0F, 0.0F).rotateZ(0.1F).transformPosition(new org.joml.Vector3f(1.0F / 16.0F, -1.0F / 16.0F, 0.0F));
+      assertTrue(v.stream().anyMatch(p -> Math.abs(p[0] - shoulder.x) < 1.0E-4F && Math.abs(p[1] - shoulder.y) < 1.0E-4F), "o ombro direito");
    }
 }

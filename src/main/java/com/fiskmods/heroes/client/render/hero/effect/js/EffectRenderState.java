@@ -3,6 +3,8 @@ package com.fiskmods.heroes.client.render.hero.effect.js;
 import com.fiskmods.heroes.client.render.SHRenderTypes;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -87,6 +89,20 @@ public final class EffectRenderState {
    public void renderModel(HumanoidModel<?> model) {
       if (this.alpha > 0.0F) {
          model.renderToBuffer(this.pose, this.buffers.getBuffer(this.renderType()), this.packedLight(), this.overlay, this.color());
+      }
+   }
+
+   /**
+    * Desenha os cubos da parte (e os filhos visíveis) com a pose dela zerada, e depois a devolve: era o zerar o
+    * rotateAngle/rotationPoint e chamar r.render(scale) depois do r.postRender(scale) (opening_mask, arm_overlay).
+    */
+   public void renderPartFlat(ModelPart r) {
+      if (this.alpha > 0.0F) {
+         PartPose saved = r.storePose();
+         r.setPos(0.0F, 0.0F, 0.0F);
+         r.setRotation(0.0F, 0.0F, 0.0F);
+         r.render(this.pose, this.buffers.getBuffer(this.renderType()), this.packedLight(), this.overlay, this.color());
+         r.loadPose(saved);
       }
    }
 }
