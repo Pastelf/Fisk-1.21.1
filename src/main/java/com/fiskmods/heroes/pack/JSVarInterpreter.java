@@ -3,6 +3,7 @@ package com.fiskmods.heroes.pack;
 import com.fiskmods.heroes.common.data.var.DataVar;
 import com.fiskmods.heroes.common.data.var.DataVarInterp;
 import com.fiskmods.heroes.pack.js.JSScript;
+import com.fiskmods.heroes.pack.accessor.entity.JSEntity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiFunction;
@@ -33,8 +34,7 @@ public class JSVarInterpreter {
          }
       } else {
          JSScript script = JSScript.compileSilently(key);
-         // STUB(port): o original passa JSEntity.wrap(e); a API de JS (pack/accessor) ainda não foi portada
-         return script != null ? (e, ctx) -> script.bind("entity", e).bind("context", ctx).evalSilently() : (e, ctx) -> null;
+         return script != null ? (e, ctx) -> script.bind("entity", JSEntity.wrap(e)).bind("context", ctx).evalSilently() : (e, ctx) -> null;
       }
    }
 

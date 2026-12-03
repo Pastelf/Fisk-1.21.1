@@ -7,12 +7,20 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.WeakHashMap;
+import com.fiskmods.heroes.client.pack.json.hero.ResourceVarTx;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceProvider;
 
 /**
- * STUB(port): só o rastro do Velocity 9 (usado como padrão por quem não tem rastro próprio) e os feixes padrão dos
- * poderes. O resource pack dos heropacks, os sons do Velocity 9, os modelos fixos (sombrero...) e o resto do
+ * STUB(port): só o rastro do Velocity 9 (usado como padrão por quem não tem rastro próprio), os feixes padrão dos
+ * poderes e as texturas compostas (o cache dos valores e o registro das geradas). O resource pack dos heropacks, os
+ * sons do Velocity 9, os modelos fixos (sombrero...) e o resto do
  * SHResourceHandler entram com os assets (Fase 6).
  * Port: o rastro e os feixes são recarregados junto com os renderers (HeroRendererLoader.load).
  */
@@ -23,6 +31,8 @@ public class SHResourceHandler {
    private static JsonTrail trailV9;
    /** Port: os seis campos beamHeatVision, beamEnergyProj... do original, pelo nome do arquivo. */
    private static final Map<String, JsonBeam> beams = new HashMap<>();
+   /** Port: era o campo resourceValues da instância. */
+   private static final WeakHashMap<Entity, Map<ItemStack, Map<ResourceVarTx, ResourceLocation>>> RESOURCE_VALUES = new WeakHashMap<>();
 
    public static void loadV9Trail(ResourceProvider manager) {
       ResourceLocation location = ResourceLocation.fromNamespaceAndPath("fiskheroes", "velocity_nine");
@@ -113,5 +123,30 @@ public class SHResourceHandler {
 
    public static JsonBeam getRepulsorBeam() {
       return getBeam("repulsor_blast");
+   }
+
+   /**
+    * O valor de uma textura composta não dinâmica, calculado uma vez por tick para cada entidade e item (o cache é
+    * limpo no fim do tick do cliente).
+    */
+   public static ResourceLocation compute(ResourceVarTx tx, Entity entity, ItemStack stack) {
+      return RESOURCE_VALUES.computeIfAbsent(entity, k -> new HashMap<>())
+         .computeIfAbsent(stack, k -> new HashMap<>())
+         .computeIfAbsent(tx, k -> k.compute(entity, stack));
+   }
+
+   public static void onClientTick() {
+      RESOURCE_VALUES.values().forEach(Map::clear);
+   }
+
+   /**
+    * Registra uma textura gerada (as compostas com "in"/"out") no TextureManager, na thread de render.
+    * Port: era o manager.loadTexture, chamado no load dos renderers. Sem o Minecraft (nos testes), não faz nada.
+    */
+   public static void registerTexture(ResourceLocation location, AbstractTexture texture) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc != null) {
+         RenderSystem.recordRenderCall(() -> mc.getTextureManager().register(location, texture));
+      }
    }
 }

@@ -34,9 +34,9 @@ public abstract class JSRendererClass<T extends JSRendererClass<T>> extends JSCl
       super(manager, s, parent);
    }
 
-   /** Port: as texturas carregam sozinhas na 1.21; aqui só sai o que ainda não é lido (texturas compostas). */
+   /** Port: as texturas simples carregam sozinhas na 1.21; aqui são lidas as compostas (.tx.json). */
    protected void load(ResourceProvider manager) throws IOException {
-      this.resources.load();
+      this.resources.load(manager);
       // Port: o load pode ser chamado de novo (recarga de texturas sem reler os scripts); a fila só roda uma vez.
       if (this.loadQueue != null) {
          for (LoadableResource loadable : this.loadQueue) {

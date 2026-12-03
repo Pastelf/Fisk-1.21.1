@@ -1,27 +1,30 @@
 package com.fiskmods.heroes.client.pack.json.hero;
 
+import com.fiskmods.heroes.client.pack.json.JsonObjectReader;
+import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * As texturas de um renderer, por nome (as do loadTextures).
- * STUB(port): as texturas compostas (.tx.json, ResourceVarTx) ainda não são lidas; uma entrada dessas fica sem
- * textura (o traje usa o modelo do vanilla) até elas entrarem. O SHResourceHandler.listen (recarregar as texturas
- * quando o arquivo muda) também fica para depois.
+ * As texturas de um renderer, por nome (as do loadTextures), com as compostas (.tx.json, ResourceVarTx).
+ * STUB(port): o SHResourceHandler.listen (recarregar as texturas quando o arquivo muda) fica para depois.
  */
 public class ResourceMap {
    private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
    private final String textureDir;
+   private final JsonObjectReader<ResourceVarTx> reader;
    private Map<String, IResourceVar> resources = new HashMap<>();
 
    public ResourceMap(String textureDir) {
       this.textureDir = textureDir;
+      this.reader = ResourceVarTx.getReader(textureDir);
    }
 
    public ResourceMap copy() {
@@ -44,6 +47,10 @@ public class ResourceMap {
       return this.getResource(entity, stack, key);
    }
 
+   public IResourceVar getResourceVar(String key) {
+      return this.resources.get(key);
+   }
+
    public Set<String> getResourceKeys() {
       return this.resources.keySet();
    }
@@ -58,8 +65,23 @@ public class ResourceMap {
       this.resources.putAll(map);
    }
 
-   /** Port: tira as texturas compostas (.tx.json), que ainda não são lidas. As outras carregam sozinhas na 1.21. */
-   public void load() {
-      this.resources.values().removeIf(t -> t instanceof ResourceVar var && var.path.endsWith(".tx.json"));
+   /**
+    * Lê as texturas compostas (.tx.json) e registra as geradas.
+    * Port: as texturas simples carregam sozinhas na 1.21 (era o load(TextureManager) de cada uma).
+    */
+   public void load(ResourceProvider manager) throws IOException {
+      for (Map.Entry<String, IResourceVar> e : this.resources.entrySet()) {
+         if (e.getValue() instanceof ResourceVar var && var.path.endsWith(".tx.json")) {
+            ResourceLocation location = ResourceLocation.parse(var.path.substring(0, var.path.length() - 5));
+            e.setValue(this.reader.read(manager, location));
+         }
+      }
+
+      this.resources.values().removeIf(t -> t == null); // Port: uma composta sem "texture" quebrava o original
+      for (IResourceVar resource : this.resources.values()) {
+         if (resource instanceof ResourceVarTx tx) {
+            tx.load(manager);
+         }
+      }
    }
 }

@@ -53,6 +53,8 @@ public class FiskHeroesClient {
         // Efeitos presos às entidades no mundo (feixes da visão de calor, projeção de energia, raio carregado).
         NeoForge.EVENT_BUS.register(com.fiskmods.heroes.client.render.effect.EffectRenderHandler.INSTANCE);
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> TrailHandler.onClientTick());
+        // O cache das texturas compostas (.tx.json) vale um tick.
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> SHResourceHandler.onClientTick());
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> TrailHandler.clear());
         NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeCameraAngles.class, CameraHandler::orient);
         RenderProps.register();

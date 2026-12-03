@@ -136,8 +136,14 @@ class HeroRenderersTest {
          }
 
          js.load(RESOURCES);
-         // todas as texturas do loadTextures (menos as compostas .tx.json, que o load() ainda tira)
+         // todas as texturas do loadTextures; nas compostas (.tx.json), as de cada combinação de valores
          for (String key : js.getResources().getResourceKeys()) {
+            if (js.getResources().getResourceVar(key) instanceof com.fiskmods.heroes.client.pack.json.hero.ResourceVarTx tx) {
+               checked++;
+               missing.addAll(checkComposite(iter.getName() + " \"" + key + "\"", tx));
+               continue;
+            }
+
             ResourceLocation location = js.getResources().getResource(null, ItemStack.EMPTY, key);
             checked++;
             if (location == null || RESOURCES.getResource(location).isEmpty()) {
@@ -163,6 +169,57 @@ class HeroRenderersTest {
 
       assertTrue(missing.isEmpty(), "texturas de traje que faltam:\n" + String.join("\n", missing));
       assertTrue(checked >= 380, "só " + checked + " texturas conferidas");
+   }
+
+   /**
+    * Uma textura composta: em cada combinação dos valores dos getters, a textura existe ou, se é gerada ("in"/"out"),
+    * a imagem é montada com todas as operações (lê a entrada, as texturas de cada operação e o stitcher).
+    */
+   private static List<String> checkComposite(String name, com.fiskmods.heroes.client.pack.json.hero.ResourceVarTx tx) {
+      List<String> missing = new ArrayList<>();
+      for (java.util.Map<String, String> perm : tx.generatePermutations()) {
+         Object[] args = perm.values().toArray();
+         if (tx.path instanceof com.fiskmods.heroes.client.pack.json.hero.TexturePathModifier mod) {
+            try {
+               com.fiskmods.heroes.client.texture.TextureHelper.Image image = mod.createTexture(tx, args).compose(RESOURCES);
+               if (image.width() < 16 || image.height() < 16) {
+                  missing.add(name + " " + perm + ": imagem gerada de " + image.width() + "x" + image.height());
+               }
+            } catch (Exception e) {
+               missing.add(name + " " + perm + ": " + e);
+            }
+         } else {
+            ResourceLocation location = ResourceLocation.parse(tx.path.formatPath(args));
+            if (RESOURCES.getResource(location).isEmpty()) {
+               missing.add(name + " " + perm + ": " + location);
+            }
+         }
+      }
+
+      return missing;
+   }
+
+   /**
+    * As operações das texturas compostas, pixel a pixel: o XOR apaga onde a outra tem alfa, o OR cobre, o HUE gira o
+    * matiz (vermelho + 120° = verde) e o stitcher do capacete do mk46 recostura a cabeça do traje em 64x32.
+    */
+   @Test
+   void compositeTextureOperations() throws Exception {
+      assertEquals(0, com.fiskmods.heroes.client.texture.TextureOperation.XOR.apply(0xFF123456, 0x80000000));
+      assertEquals(0xFF123456, com.fiskmods.heroes.client.texture.TextureOperation.XOR.apply(0xFF123456, 0x00FFFFFF));
+      assertEquals(0xFFABCDEF, com.fiskmods.heroes.client.texture.TextureOperation.OR.apply(0xFF123456, 0xFFABCDEF));
+      var red = new com.fiskmods.heroes.client.texture.TextureHelper.Image(1, 1, new int[]{0xFFFF0000});
+      assertEquals(0xFF00FF00, com.fiskmods.heroes.client.texture.TextureHelper.hueShiftTexture(red, 120.0F).get(0, 0));
+      var stitcher = com.fiskmods.heroes.client.pack.json.stitcher.JsonTextureStitcher.READER.read(RESOURCES, ResourceLocation.parse("fiskheroes:mk46_helmet"));
+      var in = new com.fiskmods.heroes.client.texture.TextureHelper.Image(64, 64);
+      for (int i = 0; i < in.data().length; i++) {
+         in.data()[i] = 0xFF000000 | i;
+      }
+
+      var out = stitcher.restitch(in);
+      assertEquals(64, out.width());
+      assertEquals(32, out.height());
+      assertEquals(in.get(6, 8), out.get(0, 2), "o primeiro pedaço (6, 8) vai para (0, 2)");
    }
 
    /** Fase 5: o ícone que cada herói pede para cada peça (setItemIcons) tem a textura e o modelo de item. */
