@@ -405,8 +405,15 @@ class HeroRenderersTest {
       try {
          EffectAccess.contextualize(stone, renderer);
          renderer.renderSlot = SlotType.HELMET.ordinal();
-         stone.opacity = 1.0F;
-         stone.render();
+         // O render() do script, com o raio carregado (beam_charge = 1), põe a joia na fila do capacete.
+         com.fiskmods.heroes.pack.accessor.entity.JSEntity charged = new com.fiskmods.heroes.pack.accessor.entity.JSEntity() {
+            @Override
+            public Object getInterpolatedData(String key) {
+               return key.equals("fiskheroes:beam_charge") ? 1.0F : super.getInterpolatedData(key);
+            }
+         };
+         js.getScript().invoke("render", charged, "HELMET", false);
+         assertEquals(1.0F, stone.opacity, "a opacidade da joia não seguiu o beam_charge");
          List<HeroEffectRenderer> queue = state.get(SlotType.HELMET.ordinal());
          assertEquals(1, queue.size(), "a joia não entrou na fila do capacete");
 
