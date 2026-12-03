@@ -82,8 +82,22 @@ public class Matrix implements GLProxy {
       return this.matrixStack.peek().getNormalizedRotation(new Quaterniond()).get(new Quaternionf());
    }
 
+   /**
+    * Port: o quatérnio do vecmath (Matrix4d.get(Quat4f)) sai sempre com w ≥ 0, então o ângulo fica entre 0 e π; o do
+    * JOML pode sair com w < 0 (ângulo até 2π, eixo invertido). Quem usa o ângulo × eixo (a capa) depende do original,
+    * então o quatérnio é virado para w ≥ 0. Sem rotação definida (NaN), devolve tudo zero, como o original.
+    */
    public AxisAngle4d getAngle() {
-      return new AxisAngle4d(this.matrixStack.peek().getNormalizedRotation(new Quaterniond()));
+      Quaterniond q = this.matrixStack.peek().getNormalizedRotation(new Quaterniond());
+      if (Double.isNaN(q.w)) {
+         return new AxisAngle4d(0.0, 0.0, 0.0, 0.0);
+      }
+
+      if (q.w < 0.0) {
+         q.set(-q.x, -q.y, -q.z, -q.w);
+      }
+
+      return new AxisAngle4d(q);
    }
 
    public Vector3f getScale() {

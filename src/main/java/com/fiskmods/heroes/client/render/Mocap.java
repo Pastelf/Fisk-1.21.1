@@ -16,7 +16,7 @@ import org.joml.Vector3f;
  * Port: as partes vêm da pose guardada pelo ModelHelper.getModel (PartPose), no lugar do ModelBiped. As alturas do
  * 1.7.10 (entity.height) são as do jogador em pé (na 1.21 a caixa encolhe ao agachar; o original tratava o agachar à
  * parte, com os 2 pixels a menos).
- * STUB(port): o planar (rotateGliding) e o balanço na teia (rotateWebSwing), como no rotateCorpse; o getSize (caixa de
+ * STUB(port): o balanço na teia (rotateWebSwing), como no rotateCorpse; o getSize (caixa de
  * um modelo, para os itens).
  */
 public class Mocap {
@@ -44,7 +44,8 @@ public class Mocap {
    public static void setup(LivingEntity entity, Matrix m, float scale, float partialTicks) {
       m.scale(-1.0, 1.0, -1.0);
       Vec3 motion = SHClientUtils.getMotion(entity);
-      // STUB(port): ModelHelper.rotateGliding e rotateWebSwing (planar e teia).
+      ModelHelper.rotateGliding(entity, motion, m, partialTicks);
+      // STUB(port): ModelHelper.rotateWebSwing (balanço na teia), com as teias da Fase 6.
       ModelHelper.applyRotations(entity, motion, m, partialTicks, true);
       m.rotate(0.001F, 1.0, 0.0, 0.0);
       m.translate(0.0, (double)(1.62F * scale - 0.21F * height(entity) / 1.8F), 0.0);

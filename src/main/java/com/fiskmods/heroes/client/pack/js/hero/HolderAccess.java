@@ -59,4 +59,12 @@ public class HolderAccess {
    public static List<ShapeHolder.Line> getLines(ShapeHolder shape) {
       return shape.lines;
    }
+
+   public static com.fiskmods.heroes.client.pack.js.mesh.MeshVertex apply(MeshHolder mesh, float x, float y, float width, float length) {
+      return mesh.apply(new com.fiskmods.heroes.client.pack.js.mesh.MeshVertex(), x, y, width, length);
+   }
+
+   public static void loadData(MeshHolder mesh, net.minecraft.world.entity.Entity entity, float width, float length, com.fiskmods.heroes.client.pack.js.mesh.MeshResolution res) {
+      mesh.loadData(com.fiskmods.heroes.pack.accessor.entity.JSEntity.wrap(entity), width, length, res);
+   }
 }

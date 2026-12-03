@@ -11,6 +11,7 @@ import com.fiskmods.heroes.client.render.SHRenderTypes;
 import com.fiskmods.heroes.client.render.hero.effect.js.EffectAccess;
 import com.fiskmods.heroes.client.render.hero.effect.js.EffectRenderState;
 import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectMetalHeat;
+import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectCape;
 import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectModel;
 import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectOverlay;
 import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectPipeline;
@@ -39,6 +40,8 @@ import com.fiskmods.heroes.client.animation.fsk.BodyAnimation;
 import com.fiskmods.heroes.client.pack.js.hero.AnimationHolder;
 import com.fiskmods.heroes.client.pack.js.hero.HolderAccess;
 import com.fiskmods.heroes.client.pack.js.hero.CubeOffset;
+import com.fiskmods.heroes.client.pack.js.hero.CapePhysicsHolder;
+import com.fiskmods.heroes.client.pack.js.hero.MeshHolder;
 import com.fiskmods.heroes.client.pack.js.hero.ModelAnimationHolder;
 import com.fiskmods.heroes.client.pack.js.hero.ModelHolder;
 import com.fiskmods.heroes.client.pack.json.model.AbstractTblModelRenderer;
@@ -703,6 +706,90 @@ class HeroRenderersTest {
       assertEquals("shape13", offset.getCube(true).boxName);
    }
 
+
+   /**
+    * A capa (efeito cape, recursos MESH e CAPE_PHYSICS): os renderers que usam capa ligam a física (CapePhysicsHolder)
+    * e a malha carrega. A capa do Visão com a malha lisa (cape_flat) desenha 14 colunas × 24 linhas de quads, na frente
+    * e no verso (com a textura deslocada de 14/64), na fila dos translúcidos (opacidade 0,85), 1,5 bloco de comprimento, presa nas costas e inclinada 6°.
+    */
+   @Test
+   void capeEffectDrawsTheMesh() throws Exception {
+      HeroIteration vision = HeroIteration.get("fiskheroes:vision");
+      JSHeroRenderer js = JSHeroRenderer.READER.read(RESOURCES, vision.getRegistryName(), vision.getName());
+      js.load(RESOURCES);
+      assertTrue(js.getTickables().stream().anyMatch(CapePhysicsHolder.class::isInstance), "a física da capa não entrou na fila de tick");
+      HeroRendererJS renderer = new HeroRendererJS("fiskheroes", js);
+      HeroEffectCape cape = (HeroEffectCape)js.effects.stream().filter(HeroEffectCape.class::isInstance).findFirst().orElseThrow();
+      MeshHolder flat = new MeshHolder("fiskheroes:cape_flat");
+      HolderAccess.load(flat, RESOURCES);
+      cape.setMesh(flat);
+      assertTrue(flat.isLoaded(), "a malha cape_flat não carregou");
+      ModelBipedMultiLayer model = new ModelBipedMultiLayer(ModelBipedMultiLayer.createLayer().bakeRoot());
+      List<float[]> vertices = new ArrayList<>();
+      List<float[]> uvs = new ArrayList<>();
+      MultiBufferSource buffers = type -> new VertexConsumer() {
+         @Override
+         public VertexConsumer addVertex(float x, float y, float z) {
+            vertices.add(new float[]{x, y, z});
+            return this;
+         }
+
+         @Override
+         public VertexConsumer setColor(int r, int g, int b, int a) {
+            return this;
+         }
+
+         @Override
+         public VertexConsumer setUv(float u, float v) {
+            uvs.add(new float[]{u, v});
+            return this;
+         }
+
+         @Override
+         public VertexConsumer setUv1(int u, int v) {
+            return this;
+         }
+
+         @Override
+         public VertexConsumer setUv2(int u, int v) {
+            return this;
+         }
+
+         @Override
+         public VertexConsumer setNormal(float x, float y, float z) {
+            return this;
+         }
+      };
+
+      HeroEffectPipeline.State state = HeroEffectPipeline.push();
+      try {
+         EffectAccess.contextualize(cape, renderer);
+         renderer.renderSlot = SlotType.CHESTPLATE.ordinal();
+         cape.render();
+         // A capa do Visão é translúcida (opacity 0,85), então vai para a fila dos desenhados por último.
+         List<HeroEffectRenderer> queue = state.getLast();
+         assertEquals(1, queue.size(), "a capa não entrou na fila");
+         EffectRenderState.current = new EffectRenderState(new PoseStack(), buffers, 0, 0).reset(false, null);
+         renderer.renderEffects(queue, model, null, SlotType.CHESTPLATE.ordinal(), HeroRenderer.Pass.BASE);
+         assertEquals(2 * 14 * 24 * 4, vertices.size(), "frente e verso de 14 × 24 quads");
+         float minY = Float.MAX_VALUE;
+         float maxY = -Float.MAX_VALUE;
+         for (float[] v : vertices) {
+            minY = Math.min(minY, v[1]);
+            maxY = Math.max(maxY, v[1]);
+         }
+
+         assertEquals(1.5 * Math.cos(Math.toRadians(6.0)), maxY - minY, 1.0E-3, "o comprimento da capa");
+         assertEquals(-0.02F, minY, 1.0E-3F, "a capa começa no alto das costas");
+         float[] frontUv = uvs.get(0);
+         float[] backUv = uvs.get(uvs.size() / 2 + 2); // o 1º vértice da frente é o 3º do verso (sentido invertido)
+         assertEquals(frontUv[0] + 14.0F / 64.0F, backUv[0], 1.0E-6F, "o verso usa a textura deslocada");
+         assertEquals(frontUv[1], backUv[1], 1.0E-6F);
+      } finally {
+         EffectRenderState.current = null;
+         HeroEffectPipeline.pop();
+      }
+   }
    private static final VertexConsumer NULL_CONSUMER = new VertexConsumer() {
       @Override
       public VertexConsumer addVertex(float x, float y, float z) {

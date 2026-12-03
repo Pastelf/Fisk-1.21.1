@@ -17,8 +17,8 @@ import net.minecraft.world.item.ItemStack;
 /**
  * O lado cliente do tick do traje: as propriedades e recursos dos renderers (rastro, tremor da câmera...) e os raios
  * em volta.
- * STUB(port): só o tick; a capa (Cape.CAPES) e os eventos de render (onRenderLivingPre/Post com o HeroEffectPipeline,
- * Specials, o nome acima da cabeça) entram com os efeitos e as capas.
+ * STUB(port): só o tick e a limpeza das capas (Cape.CAPES); os eventos de render (onRenderLivingPre/Post com o HeroEffectPipeline,
+ * Specials, o nome acima da cabeça) entram com os efeitos.
  */
 public enum ClientSuitHandler {
    INSTANCE;
@@ -47,7 +47,16 @@ public enum ClientSuitHandler {
       }
 
       if (phase == Phase.START) {
-         // STUB(port): a limpeza das capas (Cape.CAPES) entra com as capas.
+         // A capa que não foi atualizada pela física neste tick (o herói tirou o traje) sai do mapa.
+         com.fiskmods.heroes.client.render.Cape cape = com.fiskmods.heroes.client.render.Cape.CAPES.get(entity.getUUID());
+         if (cape != null) {
+            if (!cape.wasUpdated) {
+               com.fiskmods.heroes.client.render.Cape.CAPES.remove(entity.getUUID());
+            }
+
+            cape.wasUpdated = false;
+         }
+
          TrailHandler.tickLightning(entity);
       }
    }
