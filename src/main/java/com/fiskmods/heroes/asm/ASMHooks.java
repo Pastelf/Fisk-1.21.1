@@ -50,10 +50,14 @@ public class ASMHooks {
    /**
     * O movimento dos poderes no lugar do vanilla (MixinLivingEntity, no começo do travel). Port: o isServerWorld do
     * 1.7.10 (verdadeiro no servidor e no jogador do próprio cliente) virou o isControlledByLocalInstance da 1.21.
-    * STUB(port): o planar (ModifierGliding) e o escalar paredes (ModifierWallCrawling) entram com os seus modifiers.
+    * STUB(port): o escalar paredes (ModifierWallCrawling) entra com o seu modifier.
     */
    public static boolean moveEntityWithHeading(net.minecraft.world.entity.LivingEntity entity, float strafe, float forward) {
       if (HeroTracker.isTracking(entity) && entity.isControlledByLocalInstance()) {
+         if (com.fiskmods.heroes.common.hero.modifier.ModifierGliding.moveEntityWithHeading(entity, strafe, forward)) {
+            return true;
+         }
+
          if (com.fiskmods.heroes.common.hero.modifier.ModifierControlledFlight.moveEntityWithHeading(entity, strafe, forward)) {
             return true;
          }

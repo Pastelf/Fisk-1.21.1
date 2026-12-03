@@ -8,6 +8,8 @@ import com.fiskmods.heroes.common.data.var.Vars;
 import com.fiskmods.heroes.common.entity.player.DisplayEntity;
 import com.fiskmods.heroes.common.hero.HeroIteration;
 import com.fiskmods.heroes.common.hero.HeroTracker;
+import com.fiskmods.heroes.common.predicate.SHPredicates;
+import com.fiskmods.heroes.util.FiskMath;
 import com.fiskmods.heroes.util.SHClientUtils;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.fiskmods.heroes.client.pack.json.hero.BodyPart;
@@ -29,8 +31,8 @@ import net.minecraft.world.phys.Vec3;
  * STUB(port): só o que as animações .fsk dos trajes precisam: setRotationAngles (Mixin no fim do
  * HumanoidModel.setupAnim) e rotateCorpse (Mixin no fim do PlayerRenderer.setupRotations). O getModel guarda só a pose das partes. Ficam para depois: o
  * renderBipedPre, o escudo do Capitão América, o soco e o arco
- * reposicionados (DefaultAnimation), a esteira, o holograma, as animações dos itens (IAnimatedItem), o planar
- * (GLIDING_TIMER e rotateGliding), o balanço na teia (rotateWebSwing) e o "lights out".
+ * reposicionados (DefaultAnimation), a esteira, o holograma, as animações dos itens (IAnimatedItem), o balanço na
+ * teia (rotateWebSwing) e o "lights out".
  */
 public class ModelHelper {
    /** Port: o PlayerRenderer.renderHand chama o setupAnim para o braço em 1ª pessoa; as animações do corpo não valem ali. */
@@ -116,8 +118,36 @@ public class ModelHelper {
    /** Era o rotateCorpse(EntityPlayer, float): roda depois da rotação vanilla do corpo, no mesmo referencial. */
    public static void rotateCorpse(Player player, PoseStack poseStack, float partialTicks) {
       Vec3 motion = SHClientUtils.getMotion(player);
-      // STUB(port): rotateGliding e rotateWebSwing (planar e teia).
+      rotateGliding(player, motion, GLProxy.render(poseStack), partialTicks);
+      // STUB(port): rotateWebSwing (balanço na teia), com as teias da Fase 6.
       applyRotations(player, motion, GLProxy.render(poseStack), partialTicks, false);
+   }
+
+   /**
+    * Planando, o corpo deita na direção do olhar e gira para o lado em que o herói está indo. Como no original, gira
+    * em volta dos pés, no referencial do corpo (depois da rotação vanilla pelo yaw).
+    */
+   public static void rotateGliding(LivingEntity entity, Vec3 motion, GLProxy gl, float partialTicks) {
+      float f = Vars.GLIDING_TIMER.interpolate(entity, partialTicks);
+      boolean flag = SHPredicates.GLIDING_FLIGHT2.test(entity);
+      if (f > 0.0F || flag) {
+         f = FiskMath.curve(f);
+         Vec3 look = entity.getViewVector(partialTicks);
+         double vel = motion.x * motion.x + motion.z * motion.z;
+         double dir = look.x * look.x + look.z * look.z;
+         float f1 = 0.0F;
+         float f2;
+         if (flag && (f2 = Vars.WING_ANIMATION_TIMER.interpolate(entity, partialTicks)) > 0.0F) {
+            f1 = Mth.sqrt(FiskMath.curve(Math.min((float)Math.sqrt(vel) / 4.0F, 1.0F))) * f2;
+         }
+
+         gl.rotate((double)((f - (1.0F - f) * f1 * 0.4F) * -(entity.getXRot() + 90.0F)), 1.0, 0.0, 0.0);
+         if (f > 0.0F && vel > 0.0 && dir > 0.0) {
+            double d = (motion.x * look.x + motion.z * look.z) / Math.sqrt(vel * dir);
+            double d1 = motion.x * look.z - motion.z * look.x;
+            gl.rotate(Math.signum(d1) * Math.acos(d) * 180.0 / Math.PI, 0.0, 1.0, 0.0);
+         }
+      }
    }
 
    /**
