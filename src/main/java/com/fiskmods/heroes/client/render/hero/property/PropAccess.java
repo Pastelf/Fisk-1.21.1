@@ -20,6 +20,10 @@ public class PropAccess {
       return prop.toData(defData);
    }
 
+   public static float getOpacity(RenderPropOpacity prop, Entity entity, String renderLayer) {
+      return prop.getOpacity(entity, renderLayer);
+   }
+
    public static JsonTrail getTrail(RenderPropTrail prop) {
       return prop.getTrail();
    }

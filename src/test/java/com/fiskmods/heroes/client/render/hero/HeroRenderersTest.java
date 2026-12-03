@@ -62,6 +62,7 @@ import com.fiskmods.heroes.client.pack.json.hero.BodyPart;
 import com.fiskmods.heroes.client.render.hero.property.PropAccess;
 import com.fiskmods.heroes.client.render.hero.property.RenderPropCameraShake;
 import com.fiskmods.heroes.client.render.hero.property.RenderPropTrail;
+import com.fiskmods.heroes.client.render.hero.property.RenderPropOpacity;
 import com.fiskmods.heroes.client.pack.json.hero.SlotType;
 import com.fiskmods.heroes.common.hero.HeroIteration;
 import com.fiskmods.heroes.pack.TestPacks;
@@ -1324,6 +1325,40 @@ class HeroRenderersTest {
       }
 
       return max;
+   }
+
+   /**
+    * A opacidade (Visão intangível, forma de sombra): a Visão liga a propriedade, que sem entidade (timer 0) dá 1; o
+    * valor do script vira float mesmo inteiro, e sem número fica 1. No desenho, ela multiplica o alfa de tudo e, abaixo
+    * de 0,75, tira a escrita de profundidade fora da passada de brilho.
+    */
+   @Test
+   void opacityPropertyFadesTheSuit() throws Exception {
+      HeroIteration vision = HeroIteration.get("fiskheroes:vision");
+      JSHeroRenderer js = JSHeroRenderer.READER.read(RESOURCES, vision.getRegistryName(), vision.getName());
+      js.load(RESOURCES);
+      HeroRendererJS renderer = new HeroRendererJS("fiskheroes", js);
+      assertNotNull(renderer.getAnyProp(RenderPropOpacity.class), "a Visão não ligou a opacidade");
+      assertEquals(1.0F, renderer.getOpacity(null, SlotType.CHESTPLATE.ordinal()), 1.0E-6F);
+
+      RenderPropOpacity prop = new RenderPropOpacity();
+      prop.setOpacity((e, layer) -> layer.equals("HELMET") ? 0.5 : 0);
+      assertEquals(0.5F, PropAccess.getOpacity(prop, null, "HELMET"), 1.0E-6F);
+      assertEquals(0.0F, PropAccess.getOpacity(prop, null, "BOOTS"), 1.0E-6F);
+      prop = new RenderPropOpacity();
+      prop.setOpacity((e, layer) -> null);
+      assertEquals(1.0F, PropAccess.getOpacity(prop, null, "HELMET"), 1.0E-6F);
+
+      ResourceLocation tex = ResourceLocation.parse("fiskheroes:textures/test.png");
+      EffectRenderState state = new EffectRenderState(new PoseStack(), null, 0, 0).reset(false, tex);
+      state.opacity = 0.5F;
+      assertEquals(0x80, state.color() >>> 24 & 0xFF, 1, "o alfa não foi multiplicado pela opacidade");
+      assertEquals(SHRenderTypes.heroEffect(tex, false, false, false, false, false), state.renderType(), "abaixo de 0,75 ainda escreve profundidade");
+      state.reset(true, tex);
+      assertEquals(SHRenderTypes.heroEffect(tex, true, false, false, true, false), state.renderType(), "a passada de brilho perdeu a profundidade");
+      state.opacity = 0.8F;
+      state.reset(false, tex);
+      assertEquals(SHRenderTypes.heroEffect(tex, false, false, false, true, false), state.renderType());
    }
 
    /**

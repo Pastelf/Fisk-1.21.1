@@ -101,6 +101,14 @@ public class HeroEffectLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
       EffectRenderState state = EffectRenderState.current;
       HeroRendererJS js = renderer instanceof HeroRendererJS r ? r : null;
       renderer.renderSlot = slot;
+      state.opacity = renderer.getOpacity(player, slot);
+      if (suit && state.opacity < 1.0F) {
+         // Port: translúcido, o corpo do traje sai daqui; o HeroArmorClientExtensions o esconde da camada de armadura,
+         // que só desenha opaco
+         state.reset(false, texture);
+         state.renderModel(model);
+      }
+
       if (js != null) {
          state.reset(false, texture);
          js.renderEffects(effects, model, player, slot, HeroRenderer.Pass.BASE);
@@ -117,5 +125,7 @@ public class HeroEffectLayer extends RenderLayer<AbstractClientPlayer, PlayerMod
          state.reset(true, lights != null ? lights : texture);
          js.renderEffects(effects, model, player, slot, HeroRenderer.Pass.GLOW);
       }
+
+      state.opacity = 1.0F;
    }
 }

@@ -7,6 +7,8 @@ import com.fiskmods.heroes.client.model.ModelBipedMultiLayer;
 import com.fiskmods.heroes.client.pack.js.hero.AnimationHolder;
 import com.fiskmods.heroes.client.render.hero.property.HeroRenderProp;
 import com.fiskmods.heroes.client.render.hero.property.PropAccess;
+import com.fiskmods.heroes.client.render.hero.property.RenderPropOpacity;
+import com.fiskmods.heroes.client.pack.json.hero.SlotType;
 import com.fiskmods.heroes.util.Phase;
 import java.util.Collection;
 import java.util.Collections;
@@ -103,6 +105,20 @@ public class HeroRenderer {
 
    public boolean fixHatLayer(Player player, int slot) {
       return false;
+   }
+
+   /**
+    * A opacidade do traje nesta peça (a propriedade opacity), 1 sem ela.
+    * Port: era o preRender(entity, slot, pass), que multiplicava o alfa do GL; aqui quem desenha pede o valor.
+    */
+   public float getOpacity(Entity entity, int slot) {
+      RenderPropOpacity opacity = this.getProp(RenderPropOpacity.class, entity);
+      return opacity != null ? Math.min(PropAccess.getOpacity(opacity, entity, SlotType.values()[slot].name()), 1.0F) : 1.0F;
+   }
+
+   /** Se a pele do jogador continua à mostra (com o traje translúcido, ela some). Port: o slot era o model.armorSlot. */
+   public boolean shouldRenderDefaultModel(Player player, int slot) {
+      return this.getOpacity(player, slot) >= 1.0F;
    }
 
    public void preRender(Entity entity, boolean hand) {

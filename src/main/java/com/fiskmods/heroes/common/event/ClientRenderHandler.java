@@ -86,7 +86,7 @@ public enum ClientRenderHandler {
     * por fora da base do traje (0,05); essas camadas não existiam no 1.7.10. Então cada parte coberta pelo traje
     * esconde a camada da skin correspondente. O PlayerRenderer reaplica a visibilidade a cada quadro (setModelProperties,
     * antes deste evento), então não é preciso desfazer no Post.
-    * STUB(port): o resto do onRenderPlayerPre (invisibilidade, forma de sombra, opacidade, item duplo) e o Post.
+    * STUB(port): o resto do onRenderPlayerPre (o item duplo).
     */
    /**
     * Abre a fila de efeitos dos renderers para este jogador (o push do RenderPlayer do original). Na prioridade mais
@@ -106,6 +106,19 @@ public enum ClientRenderHandler {
    public void onRenderPlayerPre(RenderPlayerEvent.Pre event) {
       Player player = event.getEntity();
       PlayerModel<AbstractClientPlayer> model = event.getRenderer().getModel();
+      // STUB(port): a exceção de quem tem a visão marciana, a invisibilidade (Vars.INVISIBLE) e o efeito STEALTH
+      if (Vars.SHADOWFORM_TIMER.interpolate(player) >= 1.0F) {
+         event.setCanceled(true);
+         return;
+      }
+
+      HeroIteration heroIter = HeroTracker.iter(player);
+      if (heroIter != null && !HeroRenderer.get(heroIter, player).shouldRenderDefaultModel(player, 1)) {
+         // Port: o original jogava as partes para longe (offsetY 256) e as devolvia no Post; aqui o PlayerRenderer
+         // reaplica a visibilidade a cada quadro. O slot era o model.armorSlot que tivesse ficado; aqui, o peito.
+         model.setAllVisible(false);
+      }
+
       for (int slot = 0; slot < SUIT_SLOTS.length; slot++) {
          ItemStack stack = player.getItemBySlot(SUIT_SLOTS[slot]);
          HeroIteration iter = HeroTracker.getHeroIterFromArmor(stack);

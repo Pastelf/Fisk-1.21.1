@@ -2,6 +2,7 @@ package com.fiskmods.heroes.client.render.hero;
 
 import com.fiskmods.heroes.FiskHeroes;
 import com.fiskmods.heroes.client.model.ModelBipedMultiLayer;
+import com.fiskmods.heroes.client.pack.json.hero.BodyPart;
 import com.fiskmods.heroes.common.hero.HeroIteration;
 import com.fiskmods.heroes.common.hero.HeroTracker;
 import com.fiskmods.heroes.common.hero.ItemHeroArmor;
@@ -44,6 +45,13 @@ public class HeroArmorClientExtensions implements IClientItemExtensions {
       renderer.setupRenderLayers(model, slot);
       if (renderer instanceof HeroRendererJS js) {
          js.preRender(entity, slot, false);
+      }
+
+      if (renderer.getOpacity(entity, slot) < 1.0F) {
+         // o traje translúcido é desenhado pelo HeroEffectLayer; aqui a peça não desenha nada
+         for (BodyPart part : BodyPart.values()) {
+            part.getPart(model).visible = false;
+         }
       }
 
       return model;

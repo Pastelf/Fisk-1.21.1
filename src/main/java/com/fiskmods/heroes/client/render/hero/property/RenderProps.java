@@ -3,7 +3,7 @@ package com.fiskmods.heroes.client.render.hero.property;
 import java.util.function.Supplier;
 
 /**
- * STUB(port): só as propriedades já portadas. As outras 16 (partículas, nuvens, opacidade, visão noturna,
+ * STUB(port): só as propriedades já portadas. As outras 14 (partículas, nuvens, visão noturna,
  * tentáculos, teias...) continuam aceitas pelo bindProperty como StubResource, pelos nomes de JSHeroRenderer.PROPERTIES.
  */
 public class RenderProps {
@@ -17,7 +17,9 @@ public class RenderProps {
       register("energy_projection", RenderPropEnergyProj.class, RenderPropEnergyProj::new);
       register("heat_vision", RenderPropHeatVision.class, RenderPropHeatVision::new);
       register("lightning_cast", RenderPropLightningCast.class, RenderPropLightningCast::new);
+      register("opacity", RenderPropOpacity.class, RenderPropOpacity::new);
       register("repulsor_blast", RenderPropRepulsorBlast.class, RenderPropRepulsorBlast::new);
+      register("spellcasting", RenderPropSpellcasting.class, RenderPropSpellcasting::new);
       register("trail", RenderPropTrail.class, RenderPropTrail::new);
    }
 

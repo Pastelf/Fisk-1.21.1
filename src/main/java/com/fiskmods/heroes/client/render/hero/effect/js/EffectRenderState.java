@@ -33,6 +33,12 @@ public final class EffectRenderState {
    public float blue = 1.0F;
    public float alpha = 1.0F;
    public boolean depthMask = true;
+   /**
+    * A opacidade do traje (a propriedade opacity), que multiplica o alfa de tudo o que a peça desenha; o reset não a
+    * mexe. Port: era o SHRenderHelper.setAlpha(getAlpha() * mult) do HeroRenderer.preRender. Abaixo de 0,75, as
+    * passadas que não são de brilho desenham sem escrever profundidade (o glDepthMask(false) do original).
+    */
+   public float opacity = 1.0F;
    /** glDepthFunc(GL_EQUAL): só desenha em cima do que já está ali (o próprio traje). */
    public boolean depthEqual;
    /** glBlendFunc(GL_SRC_ALPHA, GL_ONE) no lugar do (GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA). */
@@ -74,11 +80,12 @@ public final class EffectRenderState {
 
    public RenderType renderType() {
       ResourceLocation tex = this.textured && this.texture != null ? this.texture : SHRenderTypes.whiteTexture();
-      return SHRenderTypes.heroEffect(tex, this.glow, this.additive, this.depthEqual, this.depthMask, this.cull);
+      boolean depth = this.depthMask && (this.glow || this.opacity >= 0.75F);
+      return SHRenderTypes.heroEffect(tex, this.glow, this.additive, this.depthEqual, depth, this.cull);
    }
 
    public int color() {
-      return FastColor.ARGB32.colorFromFloat(Math.max(0.0F, Math.min(this.alpha, 1.0F)), this.red, this.green, this.blue);
+      return FastColor.ARGB32.colorFromFloat(Math.max(0.0F, Math.min(this.alpha * this.opacity, 1.0F)), this.red, this.green, this.blue);
    }
 
    public int packedLight() {
@@ -87,7 +94,7 @@ public final class EffectRenderState {
 
    /** Desenha as partes visíveis do modelo com o estado atual (o renderBody/renderArm do original). */
    public void renderModel(HumanoidModel<?> model) {
-      if (this.alpha > 0.0F) {
+      if (this.alpha * this.opacity > 0.0F) {
          model.renderToBuffer(this.pose, this.buffers.getBuffer(this.renderType()), this.packedLight(), this.overlay, this.color());
       }
    }
@@ -97,7 +104,7 @@ public final class EffectRenderState {
     * rotateAngle/rotationPoint e chamar r.render(scale) depois do r.postRender(scale) (opening_mask, arm_overlay).
     */
    public void renderPartFlat(ModelPart r) {
-      if (this.alpha > 0.0F) {
+      if (this.alpha * this.opacity > 0.0F) {
          PartPose saved = r.storePose();
          r.setPos(0.0F, 0.0F, 0.0F);
          r.setRotation(0.0F, 0.0F, 0.0F);
