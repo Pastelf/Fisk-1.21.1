@@ -25,6 +25,12 @@ import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectAntennae;
 import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectOpeningMask;
 import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectArmOverlay;
 import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectWingsuit;
+import com.fiskmods.heroes.client.render.hero.effect.js.HeroEffectWings;
+import com.fiskmods.heroes.client.WingPair;
+import com.fiskmods.heroes.client.animation.fsk.AnimationType;
+import com.fiskmods.heroes.client.animation.fsk.FskAnimation;
+import com.fiskmods.heroes.client.animation.fsk.IAnimation;
+import com.fiskmods.heroes.client.pack.js.hero.WingAnimationHolder;
 import com.fiskmods.heroes.client.pack.json.beam.BeamAspect;
 import com.fiskmods.heroes.client.pack.json.beam.BeamRendererLaser;
 import com.fiskmods.heroes.client.pack.json.beam.BeamRendererLightning;
@@ -1229,5 +1235,66 @@ class HeroRenderersTest {
       // O braço direito fica em (-5, 2, 0), inclinado 0,1 rad em Z.
       org.joml.Vector3f shoulder = new org.joml.Matrix4f().translate(-5.0F / 16.0F, 2.0F / 16.0F, 0.0F).rotateZ(0.1F).transformPosition(new org.joml.Vector3f(1.0F / 16.0F, -1.0F / 16.0F, 0.0F));
       assertTrue(v.stream().anyMatch(p -> Math.abs(p[0] - shoulder.x) < 1.0E-4F && Math.abs(p[1] - shoulder.y) < 1.0E-4F), "o ombro direito");
+   }
+
+   /**
+    * As asas do Falcão: 8 segmentos com a pena de cima e a de baixo, de cada lado (a esquerda primeiro). Sem entidade,
+    * ficam na pose de repouso, nas costas; abertas, crescem 50% em volta da raiz; como escudo, só a direita se mexe.
+    */
+   @Test
+   void wingsEffectFoldsOnTheBack() throws Exception {
+      List<float[]> folded = renderFirstEffect("fiskheroes:falcon", HeroEffectWings.class, SlotType.CHESTPLATE, e -> e.unfold = 0.0F);
+      assertEquals(2 * 8 * 2 * 4, folded.size());
+      assertTrue(min(folded, 2) > 0.05F, "as asas não ficaram nas costas");
+      List<float[]> open = renderFirstEffect("fiskheroes:falcon", HeroEffectWings.class, SlotType.CHESTPLATE, e -> e.unfold = 1.0F);
+      float root = 2.0F / 16.0F; // a raiz fica 2 pixels para baixo do pescoço
+      assertEquals((maxY(folded) - root) * 1.5F, maxY(open) - root, 1.0E-4F, "abertas, as asas crescem 50% em volta da raiz");
+      List<float[]> shield = renderFirstEffect("fiskheroes:falcon", HeroEffectWings.class, SlotType.CHESTPLATE, e -> {
+         e.unfold = 0.0F;
+         e.shieldUnfold = 1.0F;
+      });
+      for (int i = 0; i < 64; i++) {
+         assertArrayEquals(folded.get(i), shield.get(i), 1.0E-5F, "o escudo mexeu na asa esquerda");
+      }
+
+      assertTrue(java.util.stream.IntStream.range(64, 128).anyMatch(i -> folded.get(i)[0] != shield.get(i)[0] || folded.get(i)[2] != shield.get(i)[2]), "o escudo não mexeu na asa direita");
+   }
+
+   private static float maxY(List<float[]> vertices) {
+      float max = -Float.MAX_VALUE;
+      for (float[] v : vertices) {
+         max = Math.max(max, v[1]);
+      }
+
+      return max;
+   }
+
+   /**
+    * As 3 animações de asa (AnimationType.WING) carregam e preenchem o WingPair. No voo controlado, pairando parado
+    * (dado 0 = 0), as asas ficam a 10° em X, -12° em Z e dobradas -10°.
+    */
+   @Test
+   void wingAnimationsSetTheWings() throws Exception {
+      for (String key : new String[]{"fiskheroes:wings/gliding", "fiskheroes:wings/controlled_gliding", "fiskheroes:wings/controlled_flight"}) {
+         WingAnimationHolder holder = new WingAnimationHolder(key);
+         HolderAccess.load(holder, RESOURCES);
+         assertNotNull(HolderAccess.get(holder), key + " não carregou");
+      }
+
+      IAnimation<WingPair> anim = FskAnimation.read(RESOURCES, ResourceLocation.parse("fiskheroes:wings/controlled_flight"), AnimationType.WING);
+      anim.init(new String[]{"motX", "motY", "motZ", "lookX", "lookY", "lookZ", "limbSwing", "limbSwingAmount", "ticks", "bodyYaw", "yaw", "pitch"});
+      anim.setup(null);
+      anim.prime(0.0F, 0.0F, 0.0F, 0.0F);
+      for (int i = 0; i < 12; i++) {
+         anim.set(i, i == 5 ? 1.0 : 0.0);
+      }
+
+      WingPair pair = new WingPair();
+      anim.apply(pair);
+      for (WingPair.Wing w : new WingPair.Wing[]{pair.right, pair.left}) {
+         assertEquals(Math.toRadians(10.0), w.rotX, 1.0E-5);
+         assertEquals(Math.toRadians(-12.0), w.rotZ, 1.0E-5);
+         assertEquals(Math.toRadians(-10.0), w.flexZ, 1.0E-5);
+      }
    }
 }

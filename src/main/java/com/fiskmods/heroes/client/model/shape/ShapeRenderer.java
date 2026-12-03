@@ -27,6 +27,7 @@ public class ShapeRenderer {
    public List<DrawnShape> shapeList = new ArrayList<>();
    public List<ShapeRenderer> childModels;
    private List<DrawnShape.Vertex> vertexList;
+   private int vertexMode = 7;
    public float offsetX;
    public float offsetY;
    public float offsetZ;
@@ -43,8 +44,17 @@ public class ShapeRenderer {
       this.childModels.add(renderer);
    }
 
-   public void startBuildingQuads() {
+   /**
+    * Port: só os modos de quads: 7 (GL_QUADS) e 2903, que no original é GL_QUADS com o bit 2896 (GL_LIGHTING) marcando
+    * "sem normal" (DrawnShape).
+    */
+   public void startBuilding(int mode) {
       this.vertexList = new ArrayList<>();
+      this.vertexMode = mode;
+   }
+
+   public void startBuildingQuads() {
+      this.startBuilding(7);
    }
 
    public void build() {
@@ -62,7 +72,7 @@ public class ShapeRenderer {
          vertex.v = vertex.v / this.textureHeight;
       }
 
-      this.shapeList.add(new DrawnShape(vertices));
+      this.shapeList.add(new DrawnShape((this.vertexMode & 2896) != 2896, vertices));
    }
 
    public void setRotationPoint(float x, float y, float z) {

@@ -30,7 +30,7 @@ import net.minecraft.server.packs.resources.ResourceProvider;
 
 /**
  * O objeto que os scripts de renderer recebem em init(renderer).
- * STUB(port): os efeitos (HeroEffectJS) e as propriedades (HeroRenderProp) ainda não portados e os eventos de
+ * STUB(port): as propriedades (HeroRenderProp) ainda não portadas e os eventos de
  * animação (AnimationEventHolder) são {@link StubResource}s (Fase 5): os nomes são conferidos como no original e as
  * chamadas são aceitas, mas nada é desenhado. As animações (AnimationHolder) já são de verdade.
  */
@@ -179,12 +179,6 @@ public class JSHeroRenderer extends JSRendererClass<JSHeroRenderer> {
       }
 
       HeroEffects.register();
-      if (!HeroEffectJS.isRegistered(key)) {
-         Object effect = new StubResource("EFFECT", key); // STUB(port): efeito ainda não portado (ver HeroEffects)
-         this.effects.add(effect);
-         return effect;
-      }
-
       HeroEffectJS effect = HeroEffectJS.create(key);
       this.effects.add(effect);
       this.initQueue.add(effect);

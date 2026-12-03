@@ -10,7 +10,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import org.joml.Vector3f;
 
-/** STUB(port): só os acessos dos recursos já portados; os de malhas e asas vêm com eles. */
+/** STUB(port): só os acessos dos recursos já portados. */
 public class HolderAccess {
    public static void init(InitializableResource resource) {
       resource.init = true;
@@ -66,5 +66,9 @@ public class HolderAccess {
 
    public static void loadData(MeshHolder mesh, net.minecraft.world.entity.Entity entity, float width, float length, com.fiskmods.heroes.client.pack.js.mesh.MeshResolution res) {
       mesh.loadData(com.fiskmods.heroes.pack.accessor.entity.JSEntity.wrap(entity), width, length, res);
+   }
+
+   public static void primeAndApply(WingAnimationHolder animation, Entity entity, com.fiskmods.heroes.client.WingPair pair) {
+      animation.prime(entity).apply(pair);
    }
 }

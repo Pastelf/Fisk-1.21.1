@@ -2,11 +2,7 @@ package com.fiskmods.heroes.client.render.hero.effect.js;
 
 import java.util.function.Supplier;
 
-/**
- * Os efeitos do createEffect.
- * STUB(port): falta o wings (precisa do ModelFalconWings e da animação de asas, AnimationType.WING), que continua
- * StubResource (JSHeroRenderer.createEffect) até a próxima camada da Fase 5.
- */
+/** Os efeitos do createEffect (todos os 16 do original). */
 public class HeroEffects {
    private static boolean registered;
 
@@ -31,6 +27,7 @@ public class HeroEffects {
       register("opening_mask", HeroEffectOpeningMask::new);
       register("arm_overlay", HeroEffectArmOverlay::new);
       register("wingsuit", HeroEffectWingsuit::new);
+      register("wings", HeroEffectWings::new);
    }
 
    private static void register(String key, Supplier<? extends HeroEffectJS> value) {

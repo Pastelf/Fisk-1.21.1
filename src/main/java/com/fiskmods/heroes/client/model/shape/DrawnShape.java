@@ -17,8 +17,19 @@ public class DrawnShape {
    private final Vector3f normal = new Vector3f(0.0F, 1.0F, 0.0F);
 
    public DrawnShape(Vertex... vertices) {
+      this(true, vertices);
+   }
+
+   /**
+    * Sem normal (o modo com o bit 2896 do original, usado pelas asas do ModelFalconWings), o Tessellator não mandava
+    * normal e valia a do estado do GL. Port: a normal fica fixa para cima (-Y no espaço do modelo), então a forma tem
+    * a mesma luz dos dois lados.
+    */
+   public DrawnShape(boolean normals, Vertex... vertices) {
       this.vertexPositions = vertices;
-      if (vertices.length > 2) {
+      if (!normals) {
+         this.normal.set(0.0F, -1.0F, 0.0F);
+      } else if (vertices.length > 2) {
          // no 1.7.10, a.subtract(b) era b - a
          Vector3f a = new Vector3f(vertices[0].x - vertices[1].x, vertices[0].y - vertices[1].y, vertices[0].z - vertices[1].z);
          Vector3f b = new Vector3f(vertices[2].x - vertices[1].x, vertices[2].y - vertices[1].y, vertices[2].z - vertices[1].z);
