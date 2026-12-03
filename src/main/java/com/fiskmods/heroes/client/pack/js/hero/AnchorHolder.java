@@ -4,15 +4,14 @@ import com.fiskmods.heroes.client.pack.json.hero.BodyPart;
 import com.fiskmods.heroes.mapper.Accessor;
 
 /**
- * A parte do corpo em que um efeito fica preso.
- * STUB(port): o deslocamento por um cubo de modelo (CubeOffset, de um recurso MODEL) entra com o recurso MODEL; por
- * enquanto o set(parte, offset) guarda só a parte.
+ * A parte do corpo em que um efeito fica preso, com o deslocamento opcional por um cubo de um recurso MODEL (CubeOffset).
  */
 @Accessor.HasDefaultValue
 @Accessor("JS Renderer Resources")
 public class AnchorHolder {
    private BodyPart defaultPart;
    BodyPart bodyPart;
+   CubeOffset offset;
    private boolean ignore;
 
    public AnchorHolder(BodyPart part) {
@@ -23,6 +22,7 @@ public class AnchorHolder {
    public AnchorHolder(AnchorHolder anchor) {
       this.defaultPart = anchor.defaultPart;
       this.bodyPart = anchor.bodyPart;
+      this.offset = anchor.offset;
       this.ignore = anchor.ignore;
    }
 
@@ -59,9 +59,15 @@ public class AnchorHolder {
    @Accessor.ParamNames({"bodyPart", "offset"})
    @Accessor.ParamDescs({"The body part", "The cube offset(s) to apply on top of the anchor's body part offset"})
    @Accessor.Desc("Sets this anchor to the given body part, with an additional offset from a cube / cube pair.")
-   public AnchorHolder set(String s, Object offset) {
-      // STUB(port): o offset é um CubeOffset do recurso MODEL (ainda StubResource)
+   public AnchorHolder set(String s, CubeOffset obj) {
+      this.offset = obj;
       return this.set(s);
+   }
+
+   /** O deslocamento por cubo, se houver e a âncora não for ignorada. */
+   @Accessor.Hide
+   public CubeOffset getOffset() {
+      return this.ignore ? null : this.offset;
    }
 
    @Accessor.Hide

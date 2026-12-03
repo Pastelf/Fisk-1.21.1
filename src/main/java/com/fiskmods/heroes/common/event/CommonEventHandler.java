@@ -1,5 +1,8 @@
 package com.fiskmods.heroes.common.event;
 
+import com.fiskmods.heroes.common.data.var.Vars;
+import com.fiskmods.heroes.common.hero.HeroTracker;
+import com.fiskmods.heroes.common.hero.Heroes;
 import com.fiskmods.heroes.common.network.MessageBroadcastState;
 import com.fiskmods.heroes.common.network.MessageForceSlow;
 import com.fiskmods.heroes.common.network.SHNetworkManager;
@@ -10,12 +13,14 @@ import java.util.HashSet;
 import java.util.Map.Entry;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.ServerChatEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
  * Eventos gerais do núcleo.
- * STUB(port): por enquanto só a sincronização do estado dos jogadores; regras, clima, SHMapData etc. entram depois.
+ * STUB(port): por enquanto só a sincronização do estado dos jogadores e o chapéu do Señor Cactus; regras, clima,
+ * SHMapData etc. entram depois.
  */
 public enum CommonEventHandler {
    INSTANCE;
@@ -55,6 +60,16 @@ public enum CommonEventHandler {
    private static void syncSelf(net.minecraft.world.entity.player.Player player) {
       if (player instanceof ServerPlayer serverPlayer) {
          SHNetworkManager.sendTo(new MessageBroadcastState(serverPlayer), serverPlayer);
+      }
+   }
+
+   /** O Señor Cactus tira o chapéu quando o jogador escreve "m'lady" no chat. */
+   @SubscribeEvent
+   public void onServerChat(ServerChatEvent event) {
+      ServerPlayer player = event.getPlayer();
+      if (event.getRawText().equalsIgnoreCase("m'lady") && HeroTracker.get(player) == Heroes.senor_cactus) {
+         // Port: o evento pode chegar fora da thread do servidor; o DataVar é mudado nela.
+         player.server.execute(() -> Vars.HAT_TIP.set(player, 1.0F).sync());
       }
    }
 

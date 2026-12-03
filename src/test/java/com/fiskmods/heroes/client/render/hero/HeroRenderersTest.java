@@ -38,6 +38,10 @@ import net.minecraft.client.renderer.RenderType;
 import com.fiskmods.heroes.client.animation.fsk.BodyAnimation;
 import com.fiskmods.heroes.client.pack.js.hero.AnimationHolder;
 import com.fiskmods.heroes.client.pack.js.hero.HolderAccess;
+import com.fiskmods.heroes.client.pack.js.hero.CubeOffset;
+import com.fiskmods.heroes.client.pack.js.hero.ModelAnimationHolder;
+import com.fiskmods.heroes.client.pack.js.hero.ModelHolder;
+import com.fiskmods.heroes.client.pack.json.model.AbstractTblModelRenderer;
 import com.fiskmods.heroes.client.pack.json.hero.BodyPart;
 import com.fiskmods.heroes.client.render.hero.property.PropAccess;
 import com.fiskmods.heroes.client.render.hero.property.RenderPropCameraShake;
@@ -632,6 +636,104 @@ class HeroRenderersTest {
          HeroEffectPipeline.pop();
       }
    }
+
+   /**
+    * As animações dos modelos do Tabula (model.bindAnimation): o .fsk de cada um carrega e toda variável de cubo
+    * ({cubo_rotX}...) acha o cubo no .tbl (o mk46 do Homem de Ferro, a garra do Dr. Octopus, a mochila da Arraia Negra e
+    * o sombrero do Señor Cactus).
+    */
+   @Test
+   void modelAnimationsFindTheirCubes() throws Exception {
+      java.util.regex.Pattern cubeVar = java.util.regex.Pattern.compile("\\{(\\w+)_(?:rot|pos)[XYZ]\\}");
+      String[][] pairs = {
+         {"fiskheroes:mk46_helmet", "fiskheroes:mk46_helmet"},
+         {"fiskheroes:ock_claw", "fiskheroes:ock_claw"},
+         {"fiskheroes:black_manta_jetpack", "fiskheroes:mantapack_flight"},
+         {"fiskheroes:sombrero", "fiskheroes:hat_tip_sombrero"}
+      };
+
+      for (String[] pair : pairs) {
+         ModelHolder holder = new ModelHolder(pair[0]);
+         ModelAnimationHolder anim = holder.bindAnimation(pair[1]);
+         HolderAccess.load(holder, RESOURCES);
+         assertNotNull(HolderAccess.get(anim), "a animação " + pair[1] + " não carregou");
+         ResourceLocation id = ResourceLocation.parse(pair[1]);
+         String fsk;
+         try (java.io.InputStream in = RESOURCES.open(id.withPath("models/animations/" + id.getPath() + ".fsk"))) {
+            fsk = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+         }
+
+         java.util.regex.Matcher m = cubeVar.matcher(fsk);
+         int count = 0;
+         while (m.find()) {
+            assertNotNull(holder.getModel(false).get(m.group(1)), pair[1] + ": o cubo " + m.group(1) + " não existe em " + pair[0]);
+            count++;
+         }
+
+         assertTrue(count > 0, pair[1] + " não mexe em nenhum cubo");
+      }
+   }
+
+   /**
+    * O capacete do mk46 todo aberto (dado 1): a placa do queixo gira 90° em X e sobe 1,6 e avança 3,5 pixels; depois de
+    * desenhado, o modelo volta à pose do .tbl. O deslocamento por cubo (getCubeOffset) da mochila da Arraia Negra acha
+    * os cubos dos dois lados.
+    */
+   @Test
+   void modelAnimationMovesTheCubes() throws Exception {
+      ModelHolder holder = new ModelHolder("fiskheroes:mk46_helmet");
+      holder.bindAnimation("fiskheroes:mk46_helmet").setData((entity, data) -> data.load(1.0));
+      HolderAccess.load(holder, RESOURCES);
+      AbstractTblModelRenderer plate = holder.getModel(false).get("faceplateB");
+      float rotX = plate.rotateAngleX;
+      float posY = plate.rotationPointY;
+      float posZ = plate.rotationPointZ;
+      holder.primeAndApply(null);
+      assertEquals(rotX + (float)Math.PI / 2.0F, plate.rotateAngleX, 1.0E-4F);
+      assertEquals(posY + 1.6F, plate.rotationPointY, 1.0E-4F);
+      assertEquals(posZ + 3.5F, plate.rotationPointZ, 1.0E-4F);
+
+      holder.getModel(false).render(new PoseStack(), NULL_CONSUMER, 0, 0, -1, 0.0625F);
+      assertEquals(rotX, plate.rotateAngleX, 1.0E-6F, "o modelo não voltou à pose do .tbl depois do desenho");
+
+      ModelHolder jetpack = new ModelHolder("fiskheroes:black_manta_jetpack");
+      CubeOffset offset = jetpack.getCubeOffset("shape10", "shape13");
+      HolderAccess.load(jetpack, RESOURCES);
+      assertEquals("shape10", offset.getCube(false).boxName);
+      assertEquals("shape13", offset.getCube(true).boxName);
+   }
+
+   private static final VertexConsumer NULL_CONSUMER = new VertexConsumer() {
+      @Override
+      public VertexConsumer addVertex(float x, float y, float z) {
+         return this;
+      }
+
+      @Override
+      public VertexConsumer setColor(int r, int g, int b, int a) {
+         return this;
+      }
+
+      @Override
+      public VertexConsumer setUv(float u, float v) {
+         return this;
+      }
+
+      @Override
+      public VertexConsumer setUv1(int u, int v) {
+         return this;
+      }
+
+      @Override
+      public VertexConsumer setUv2(int u, int v) {
+         return this;
+      }
+
+      @Override
+      public VertexConsumer setNormal(float x, float y, float z) {
+         return this;
+      }
+   };
 
    /** A maior distância em Y entre os vértices desenhados. */
    private static float spread(List<float[]> vertices) {

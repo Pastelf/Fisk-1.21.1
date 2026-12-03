@@ -68,9 +68,9 @@ public class HeroEffectModel extends AbstractHeroEffectPositioned {
          this.pushAlpha(this.opacity, true, true);
          this.pushTexture();
          renderer.bindTexture(entity, this.modelHolder.texture, pass);
-         // STUB(port): HolderAccess.primeAndApply (as animações do modelo)
          this.renderAll(model, entity, pass, scale, hand, mirrored -> {
             if (s.alpha > 0.0F) {
+               this.modelHolder.primeAndApply(entity);
                this.modelHolder.getModel(mirrored).render(s.pose, s.buffers.getBuffer(s.renderType()), s.packedLight(), s.overlay, s.color(), scale);
             }
          });

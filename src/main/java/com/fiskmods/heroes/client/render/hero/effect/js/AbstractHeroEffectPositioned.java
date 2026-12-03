@@ -2,14 +2,17 @@ package com.fiskmods.heroes.client.render.hero.effect.js;
 
 import com.fiskmods.heroes.client.model.ModelBipedMultiLayer;
 import com.fiskmods.heroes.client.pack.js.hero.AnchorHolder;
+import com.fiskmods.heroes.client.pack.js.hero.CubeOffset;
 import com.fiskmods.heroes.client.pack.json.hero.BodyPart;
 import com.fiskmods.heroes.client.pack.json.hero.SlotType;
+import com.fiskmods.heroes.client.pack.json.model.AbstractTblModelRenderer;
 import com.fiskmods.heroes.client.render.hero.HeroRendererJS;
 import com.fiskmods.heroes.mapper.Accessor;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import java.util.function.Consumer;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import org.joml.Vector3f;
 
@@ -18,8 +21,9 @@ import org.joml.Vector3f;
  * do outro lado (mirror).
  * Port: o Point3f do javax.vecmath virou o Vector3f do JOML, e as matrizes do GL viraram a PoseStack do
  * EffectRenderState. O postRender da parte é o ModelPart.translateAndRotate.
- * STUB(port): o deslocamento por um cubo de modelo (CubeOffset do AnchorHolder, primeAndApply/postRender do
- * HolderAccess) e o veneno de tutrídio (a escala do renderParts) entram com o recurso MODEL.
+ * O deslocamento por cubo (CubeOffset do AnchorHolder) era o HolderAccess.primeAndApply/postRender: o modelo do cubo é
+ * animado e a matriz segue a cadeia de cubos até ele, depois da parte do corpo.
+ * STUB(port): o veneno de tutrídio (a escala do renderParts).
  */
 public abstract class AbstractHeroEffectPositioned extends HeroEffectJS {
    public final AnchorHolder anchor;
@@ -135,8 +139,13 @@ public abstract class AbstractHeroEffectPositioned extends HeroEffectJS {
        * Era o model.renderParts(entity, anchor, opposite, ...): só desenha se a parte estiver à mostra nesta peça, e
        * entrega o "postRender" da parte (levar a matriz até ela).
        */
-      private void renderAnchored(ModelBipedMultiLayer model, boolean opposite, Consumer<Runnable> render) {
+      private void renderAnchored(ModelBipedMultiLayer model, Entity entity, boolean opposite, Consumer<Runnable> render) {
          PoseStack pose = state().pose;
+         CubeOffset cubeOffset = this.anchor.getOffset();
+         if (cubeOffset != null) {
+            cubeOffset.primeAndApply(entity);
+         }
+
          if (this.anchor.shouldIgnoreAnchor()) {
             render.accept(() -> {});
          } else {
@@ -148,8 +157,42 @@ public abstract class AbstractHeroEffectPositioned extends HeroEffectJS {
          }
       }
 
+      /** O CubeOffset.postRender do original: leva a matriz até o cubo (no lado espelhado, até o cubo do outro nome). */
+      private void postRenderOffset(PoseStack pose, boolean isMirrored, float scale) {
+         CubeOffset cubeOffset = this.anchor.getOffset();
+         AbstractTblModelRenderer r = cubeOffset != null ? cubeOffset.getCube(isMirrored) : null;
+         if (r != null) {
+            if (!isMirrored || !this.anchor.hasMirror()) {
+               postRenderCube(pose, r, 1, scale);
+            } else if (cubeOffset.shouldGenerateMirror()) {
+               postRenderCube(pose, r, -1, scale);
+            } else {
+               pose.mulPose(Axis.YP.rotationDegrees(180.0F));
+               postRenderCube(pose, r, 1, scale);
+               pose.mulPose(Axis.YP.rotationDegrees(-180.0F));
+            }
+         }
+      }
+
+      private static void postRenderCube(PoseStack pose, AbstractTblModelRenderer r, int m, float scale) {
+         if (!r.isHidden && r.showModel) {
+            if (r.parent != null) {
+               postRenderCube(pose, r.parent, m, scale);
+            }
+
+            if (r.rotationPointX != 0.0F || r.rotationPointY != 0.0F || r.rotationPointZ != 0.0F) {
+               pose.translate(m * r.rotationPointX * scale, r.rotationPointY * scale, r.rotationPointZ * scale);
+            }
+
+            rotate(pose, Axis.ZP, m * r.rotateAngleZ * Mth.RAD_TO_DEG);
+            rotate(pose, Axis.YP, m * r.rotateAngleY * Mth.RAD_TO_DEG);
+            rotate(pose, Axis.XP, r.rotateAngleX * Mth.RAD_TO_DEG);
+         }
+      }
+
       private void place(boolean mirrored, float scale) {
          PoseStack pose = state().pose;
+         this.postRenderOffset(pose, mirrored, scale);
          if (mirrored) {
             pose.translate(this.offset.x * scale, this.offset.y * scale, this.offset.z * scale);
             applyRotation(pose, this.rotationOrder, this.rotation, 1.0F, -1.0F, -1.0F);
@@ -164,7 +207,7 @@ public abstract class AbstractHeroEffectPositioned extends HeroEffectJS {
       protected final void renderAll(ModelBipedMultiLayer model, Entity entity, int pass, float scale, boolean hand, Consumer<Boolean> render) {
          PoseStack pose = state().pose;
          if (!hand && this.mirror && !this.anchor.hasMirror()) {
-            this.renderAnchored(model, false, postRender -> {
+            this.renderAnchored(model, entity, false, postRender -> {
                pose.pushPose();
                postRender.run();
                for (boolean mirrored : new boolean[]{false, true}) {
@@ -178,7 +221,7 @@ public abstract class AbstractHeroEffectPositioned extends HeroEffectJS {
             });
          } else {
             if (!hand || this.anchor.is(BodyPart.RIGHT_ARM)) {
-               this.renderAnchored(model, false, postRender -> {
+               this.renderAnchored(model, entity, false, postRender -> {
                   pose.pushPose();
                   postRender.run();
                   this.place(false, scale);
@@ -188,7 +231,7 @@ public abstract class AbstractHeroEffectPositioned extends HeroEffectJS {
             }
 
             if (this.mirror && this.anchor.hasMirror() && (!hand || this.anchor.is(BodyPart.LEFT_ARM))) {
-               this.renderAnchored(model, true, postRender -> {
+               this.renderAnchored(model, entity, true, postRender -> {
                   pose.pushPose();
                   postRender.run();
                   this.place(true, scale);
