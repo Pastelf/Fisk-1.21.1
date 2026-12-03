@@ -4,7 +4,6 @@ import com.fiskmods.heroes.client.pack.js.hero.CapePhysicsHolder;
 import com.fiskmods.heroes.common.Matrix;
 import com.fiskmods.heroes.common.data.var.Vars;
 import com.fiskmods.heroes.util.FiskMath;
-import com.fiskmods.heroes.util.SHClientUtils;
 import com.fiskmods.heroes.util.SHRenderHelper;
 import java.util.Map;
 import java.util.UUID;
@@ -19,7 +18,7 @@ import org.joml.AxisAngle4d;
  * O estado da capa de uma entidade (ângulo, curva, abertura e tremulação), atualizado a cada tick do cliente pela física
  * do renderer (CapePhysicsHolder) e lido no desenho (HeroEffectCape) e pelos scripts.
  * Port: o Mocap.setup não recebe mais a posição (ela só servia para a teia); o Vec3 da 1.21 é imutável, então o
- * rotateAroundY virou o yRot (o do 1.7.10 girava no mesmo sentido). O renderYawOffset é o yBodyRot.
+ * rotateAroundY virou o yRot (o do 1.7.10 girava no mesmo sentido). O renderYawOffset é o yBodyRot. O movimento é medido pela própria capa (lastPos).
  */
 public class Cape {
    public static final Map<UUID, Cape> CAPES = new WeakHashMap<>();
@@ -33,6 +32,8 @@ public class Cape {
    public float flutter;
    public float prevFlutter;
    public boolean wasUpdated;
+   /** Port: a posição no tick anterior, para medir o movimento (ver o tick). */
+   private Vec3 lastPos;
 
    public float getCurve() {
       return SHRenderHelper.interpolate(this.curve, this.prevCurve);
@@ -62,7 +63,12 @@ public class Cape {
       this.wasUpdated = true;
       float scale = Vars.SCALE.get(entity);
       float bodyAngle = getBodyAngle(entity, scale, 1.0F);
-      Vec3 m = SHClientUtils.getCurrMotion(entity);
+      // Port: no 1.7.10 o tick START vinha antes de o prevPos ser atualizado, então pos − prevPos era o movimento do
+      // último tick. Na 1.21 o setOldPosAndRot (xo = x) roda antes do tick da entidade, e o getCurrMotion aqui seria
+      // sempre zero (a capa nunca abria ao correr); por isso a capa guarda a posição do tick anterior.
+      Vec3 pos = entity.position();
+      Vec3 m = this.lastPos != null ? pos.subtract(this.lastPos) : Vec3.ZERO;
+      this.lastPos = pos;
       float heading = -((float)(Math.atan2(m.y, Math.sqrt(m.x * m.x + m.z * m.z)) * 180.0 / Math.PI));
       float speed = (float)m.length();
       this.angle = FiskMath.rotLerp(this.angle, heading + p.headingAngle - 6.0F, 0.4F * Math.min(speed / p.weight, 2.0F));
