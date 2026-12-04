@@ -66,6 +66,10 @@ import com.fiskmods.heroes.client.render.hero.property.RenderPropOpacity;
 import com.fiskmods.heroes.client.render.hero.property.RenderPropForcefield;
 import com.fiskmods.heroes.client.render.hero.property.RenderPropGravityManip;
 import com.fiskmods.heroes.client.render.hero.property.RenderPropLivery;
+import com.fiskmods.heroes.client.render.hero.property.RenderPropCloud;
+import com.fiskmods.heroes.client.render.hero.property.RenderPropNightVision;
+import com.fiskmods.heroes.client.pack.json.cloud.JsonCloud;
+import com.fiskmods.heroes.client.pack.json.cloud.ParticleColors;
 import com.fiskmods.heroes.client.model.ModelSphere;
 import com.fiskmods.heroes.client.pack.json.hero.SlotType;
 import com.fiskmods.heroes.common.hero.HeroIteration;
@@ -1386,6 +1390,33 @@ class HeroRenderersTest {
 
       List<RenderPropLivery> liveries = load("fiskheroes:arsenal").getAllProps(RenderPropLivery.class);
       assertEquals(List.of("ARROW", "QUIVER"), liveries.stream().map(t -> t.weaponType).toList());
+   }
+
+   /**
+    * A nuvem de fumaça (particle_cloud): o Obsidian liga a sombra (shadow_smoke), que carrega com o azul 1,2 vezes o
+    * vermelho, e as três nuvens do mod são lidas. Nos dados, a night_vision tem os valores padrão.
+    */
+   @Test
+   void particleCloudsLoadWithTheirColors() throws Exception {
+      RenderPropCloud cloud = load("fiskheroes:obsidian").getAnyProp(RenderPropCloud.class);
+      assertNotNull(cloud, "o Obsidian não ligou a nuvem de sombra");
+      for (String key : List.of("fiskheroes:shadow_smoke", "fiskheroes:breach", "fiskheroes:telekinesis_monitor")) {
+         JsonCloud json = JsonCloud.READER.read(RESOURCES, ResourceLocation.parse(key));
+         assertEquals(3, json.color.length, key);
+         assertEquals(10, json.fade, key);
+      }
+
+      JsonCloud shadow = JsonCloud.READER.read(RESOURCES, ResourceLocation.parse("fiskheroes:shadow_smoke"));
+      ParticleColors colors = new ParticleColors(shadow.color, net.minecraft.util.RandomSource.create(0L));
+      float red = colors.red(0.0F);
+      assertTrue(red >= 0.1F && red <= 0.2F, "vermelho fora da faixa: " + red);
+      assertEquals(red, colors.green(0.0F), 1.0E-6F, "o verde não segue o vermelho");
+      assertEquals(red * 1.2F, colors.blue(0.0F), 1.0E-6F, "o azul não é 1,2 vezes o vermelho");
+      JsonCloud tk = JsonCloud.READER.read(RESOURCES, ResourceLocation.parse("fiskheroes:telekinesis_monitor"));
+      ParticleColors tkColors = new ParticleColors(tk.color, net.minecraft.util.RandomSource.create(0L));
+      assertEquals(0xB8 / 255.0F, tkColors.green(0.0F), 1.0E-6F);
+      assertEquals(0x4B / 255.0F, tkColors.green(1.0F), 1.0E-6F);
+      assertEquals(1.0F, new RenderPropNightVision().factor, 1.0E-6F);
    }
 
    private static HeroRendererJS load(String hero) throws Exception {
