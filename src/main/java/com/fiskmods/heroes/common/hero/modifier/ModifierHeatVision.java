@@ -49,6 +49,11 @@ public class ModifierHeatVision extends Modifier implements IBeamModifier {
    }
 
    @Override
+   public String getBeamEffect() {
+      return "HEAT_VISION";
+   }
+
+   @Override
    public void onShoot(LivingEntity entity, Hero hero, ModifierEntry entry, HitResult mop, List<Entity> targets, float radius, double range, float progress) {
       for (Entity target : targets) {
          entry.get(PowerProperty.DAMAGE_PROFILE).apply(target, entity, ModDamageSources.BURN, true);

@@ -49,6 +49,11 @@ public class ModifierEnergyProjection extends Modifier implements IBeamModifier 
    }
 
    @Override
+   public String getBeamEffect() {
+      return "ENERGY_PROJ";
+   }
+
+   @Override
    public void onShoot(LivingEntity entity, Hero hero, ModifierEntry entry, HitResult mop, List<Entity> targets, float radius, double range, float progress) {
       for (Entity target : targets) {
          if (entity.tickCount % 4 == 0) {

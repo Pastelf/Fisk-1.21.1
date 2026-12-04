@@ -75,6 +75,10 @@ public class CommonProxy {
    public void addPersistentEffect(net.minecraft.world.entity.LivingEntity entity, String effect) {
    }
 
+   /** As partículas no ponto de impacto de um raio contínuo (o efeito é o nome do EffectBeam). Só o cliente solta. */
+   public void spawnBeamParticles(LivingEntity entity, String effect, net.minecraft.world.phys.HitResult mop, float scale) {
+   }
+
    /** Era SHClientUtils.reloadRenderers: refaz a malha dos chunks (intangibilidade e forma de sombra mudam o que se vê). */
    public void reloadRenderers() {
    }

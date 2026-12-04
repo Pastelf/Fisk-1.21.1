@@ -69,6 +69,10 @@ import com.fiskmods.heroes.client.render.hero.property.RenderPropLivery;
 import com.fiskmods.heroes.client.render.hero.property.RenderPropCloud;
 import com.fiskmods.heroes.client.render.hero.property.RenderPropNightVision;
 import com.fiskmods.heroes.client.pack.json.cloud.JsonCloud;
+import com.fiskmods.heroes.client.pack.json.particles.JsonParticles;
+import com.fiskmods.heroes.client.pack.json.particles.ParticleEmitter;
+import com.fiskmods.heroes.client.particle.SHParticleType;
+import com.fiskmods.heroes.client.render.hero.property.RenderPropParticles;
 import com.fiskmods.heroes.client.pack.json.cloud.ParticleColors;
 import com.fiskmods.heroes.client.model.ModelSphere;
 import com.fiskmods.heroes.client.pack.json.hero.SlotType;
@@ -1417,6 +1421,62 @@ class HeroRenderersTest {
       assertEquals(0xB8 / 255.0F, tkColors.green(0.0F), 1.0E-6F);
       assertEquals(0x4B / 255.0F, tkColors.green(1.0F), 1.0E-6F);
       assertEquals(1.0F, new RenderPropNightVision().factor, 1.0E-6F);
+   }
+
+   /**
+    * Os 16 emissores de partículas carregam, com o tipo de cada partícula. O Falcão liga a fumaça dos propulsores (2
+    * partículas SMOKE nas costas, só em 3ª pessoa); a fumaça do Mystério tem 1 partícula em 1ª pessoa e 6 em 3ª; as
+    * do vanilla viram os tipos da 1.21 (o largeexplode é a EXPLOSION, o reddust é colorido); e o raio carregado do Visão
+    * leva as partículas de impacto do feixe.
+    */
+   @Test
+   void particleEmittersLoad() throws Exception {
+      String[] keys = {
+         "atom", "black_lightning", "black_manta_dceu", "black_manta_dceu_eyes", "cap_falcon", "falcon", "falcon_cw", "firestorm",
+         "harbinger_glow", "impact_antimatter", "impact_charged_beam", "impact_energy_projection", "impact_heat_vision", "iron_man",
+         "killer_frost_ice", "mysterio_smoke"
+      };
+      for (String key : keys) {
+         JsonParticles json = JsonParticles.READER.read(RESOURCES, ResourceLocation.fromNamespaceAndPath("fiskheroes", key));
+         assertTrue(!json.emitters.isEmpty(), key);
+         for (ParticleEmitter emitter : json.emitters) {
+            assertNotNull(emitter.constructor, key);
+         }
+      }
+
+      RenderPropParticles falcon = load("fiskheroes:falcon").getAnyProp(RenderPropParticles.class);
+      assertNotNull(falcon, "o Falcão não ligou as partículas");
+      ParticleEmitter smoke = falcon.getParticles().emitters.get(0);
+      assertEquals(SHParticleType.SMOKE, smoke.type);
+      assertEquals(BodyPart.BODY, smoke.anchor);
+      assertEquals(2, smoke.amount.get(false));
+      assertArrayEquals(new float[]{0.0F, 5.0F, 2.25F}, smoke.offset.get(false));
+      assertArrayEquals(new float[]{0.0F, -0.15F, -0.01F}, smoke.motion.get(false));
+      assertTrue(smoke.condition.get(null, false), "a fumaça não sai em 3ª pessoa");
+      assertTrue(!smoke.condition.get(null, true), "a fumaça sai em 1ª pessoa");
+
+      ParticleEmitter mysterio = JsonParticles.READER.read(RESOURCES, ResourceLocation.parse("fiskheroes:mysterio_smoke")).emitters.get(0);
+      assertEquals(1, mysterio.amount.get(true));
+      assertEquals(6, mysterio.amount.get(false));
+      assertArrayEquals(new float[]{0.0F, 2.0F, 0.0F}, mysterio.offset.get(true));
+
+      ParticleEmitter eyes = JsonParticles.READER.read(RESOURCES, ResourceLocation.parse("fiskheroes:black_manta_dceu_eyes")).emitters.get(0);
+      assertTrue(eyes.isRGB, "a fumaça de energia leva a cor na velocidade");
+      assertTrue(eyes.mirror.get(null, false));
+
+      JsonParticles impact = JsonParticles.READER.read(RESOURCES, ResourceLocation.parse("fiskheroes:impact_charged_beam"));
+      assertEquals(null, impact.emitters.get(0).type);
+      assertEquals(SHParticleType.SPARK, impact.emitters.get(1).type);
+      assertEquals(40, impact.emitters.get(1).amount.get(false));
+      assertEquals(net.minecraft.core.particles.ParticleTypes.EXPLOSION, ParticleEmitter.vanilla("largeexplode").apply(new float[3]));
+      net.minecraft.core.particles.DustParticleOptions dust =
+         (net.minecraft.core.particles.DustParticleOptions)ParticleEmitter.vanilla("reddust").apply(new float[]{0.0F, 0.5F, 0.25F});
+      assertEquals(new Vector3f(1.0F, 0.5F, 0.25F), dust.getColor());
+
+      RenderPropChargedBeam beam = load("fiskheroes:vision").getAnyProp(RenderPropChargedBeam.class);
+      BeamRenderData data = PropAccess.toData(beam, EffectBeam.DEFAULT_DATA);
+      assertEquals(impact.emitters.size(), data.getParticles().emitters.size());
+      assertEquals(null, EffectBeam.DEFAULT_DATA.getParticles());
    }
 
    private static HeroRendererJS load(String hero) throws Exception {

@@ -37,6 +37,11 @@ public class ClientProxy extends CommonProxy {
    }
 
    @Override
+   public void spawnBeamParticles(LivingEntity entity, String effect, net.minecraft.world.phys.HitResult mop, float scale) {
+      com.fiskmods.heroes.client.render.effect.EffectBeam.valueOf(effect).doParticles(entity, mop, scale);
+   }
+
+   @Override
    public boolean isKeyDown(int index) {
       if (!Minecraft.getInstance().isSameThread()) {
          return false;

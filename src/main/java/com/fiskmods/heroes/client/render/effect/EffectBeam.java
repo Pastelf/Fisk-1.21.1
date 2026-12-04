@@ -1,5 +1,6 @@
 package com.fiskmods.heroes.client.render.effect;
 
+import com.fiskmods.heroes.FiskHeroes;
 import com.fiskmods.heroes.client.CameraHandler;
 import com.fiskmods.heroes.client.SHResourceHandler;
 import com.fiskmods.heroes.client.animation.GLProxy;
@@ -9,6 +10,9 @@ import com.fiskmods.heroes.client.pack.js.hero.HolderAccess;
 import com.fiskmods.heroes.client.pack.json.beam.BeamAspect;
 import com.fiskmods.heroes.client.pack.json.beam.JsonBeam;
 import com.fiskmods.heroes.client.pack.json.hero.BodyPart;
+import com.fiskmods.heroes.client.pack.json.particles.JsonParticles;
+import com.fiskmods.heroes.client.pack.json.particles.ParticleEmitter;
+import com.fiskmods.heroes.client.particle.SHParticlesClient;
 import com.fiskmods.heroes.client.render.Mocap;
 import com.fiskmods.heroes.client.render.hero.HeroRenderer;
 import com.fiskmods.heroes.client.render.hero.property.AbstractRenderPropBeam;
@@ -25,6 +29,7 @@ import com.fiskmods.heroes.common.hero.HeroIteration;
 import com.fiskmods.heroes.common.hero.HeroTracker;
 import com.fiskmods.heroes.common.hero.modifier.Modifier;
 import com.fiskmods.heroes.common.predicate.DataPredicate;
+import com.fiskmods.heroes.pack.accessor.entity.JSEntity;
 import com.fiskmods.heroes.util.SHClientUtils;
 import com.fiskmods.heroes.util.SHRenderHelper;
 import com.google.common.collect.ImmutableList;
@@ -36,6 +41,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
@@ -235,6 +241,62 @@ public enum EffectBeam implements Effect {
    public void onUpdate(Effect.Entry e, LivingEntity anchor) {
       if (this.data.interpolate(anchor) == 0.0F || !this.predicate.test(anchor, HeroTracker.iter(anchor))) {
          e.markForDeletion();
+      }
+   }
+
+   /**
+    * As partículas no ponto de impacto do raio (o emissor da propriedade do feixe), viradas para quem atira.
+    * Port: era o IBeamModifier.doParticles (com @SideOnly); o modifier pede pelo proxy (spawnBeamParticles).
+    */
+   public void doParticles(LivingEntity entity, HitResult mop, float scale) {
+      if (mop != null && mop.getType() != HitResult.Type.MISS) {
+         JSEntity e = JSEntity.wrap(entity);
+         Vec3 hit = mop.getLocation();
+         float yaw = (float)Math.toRadians((double)entity.getYRot());
+         float pitch = (float)Math.toRadians((double)entity.getXRot());
+
+         for (BeamRenderData data : AbstractRenderPropBeam.getAll(HeroTracker.iter(entity), entity, this.propClass, DEFAULT_DATA)) {
+            try {
+               JsonParticles particles = data.getParticles();
+               if (particles != null) {
+                  for (ParticleEmitter emitter : particles.emitters) {
+                     if (emitter.condition.get(e, false)) {
+                        int amount = emitter.amount.get(false);
+                        float[] off = emitter.offset.get(false);
+                        float[] mot = emitter.motion.get(false);
+                        float[] randOff = emitter.randOffset.get(false);
+                        float[] randMot = emitter.randMotion.get(false);
+                        Vec3 offset = new Vec3((double)off[0], (double)off[1], (double)off[2]);
+                        Vec3 motion = new Vec3((double)mot[0], (double)mot[1], (double)mot[2]);
+
+                        for (int i = 0; i < amount; i++) {
+                           Vec3 p = offset.add(
+                              (Math.random() * 2.0 - 1.0) * (double)randOff[0],
+                              (Math.random() * 2.0 - 1.0) * (double)randOff[1],
+                              (Math.random() * 2.0 - 1.0) * (double)randOff[2]
+                           );
+                           Vec3 m = motion;
+                           p = p.xRot(pitch).yRot(-yaw).scale((double)scale).add(hit);
+                           if (!emitter.isRGB) {
+                              m = motion.add(
+                                    (Math.random() * 2.0 - 1.0) * (double)randMot[0],
+                                    (Math.random() * 2.0 - 1.0) * (double)randMot[1],
+                                    (Math.random() * 2.0 - 1.0) * (double)randMot[2]
+                                 )
+                                 .xRot(pitch)
+                                 .yRot(-yaw)
+                                 .scale((double)scale);
+                           }
+
+                           SHParticlesClient.scale(emitter.constructor.create(entity.level(), p.x, p.y, p.z, m.x, m.y, m.z), scale);
+                        }
+                     }
+                  }
+               }
+            } catch (Exception ex) {
+               FiskHeroes.LOGGER.error("Erro nas partículas de impacto do feixe {}", this, ex);
+            }
+         }
       }
    }
 

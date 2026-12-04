@@ -3,6 +3,7 @@ package com.fiskmods.heroes.client.render.hero.property;
 import com.fiskmods.heroes.client.pack.js.hero.BeamConstlnHolder;
 import com.fiskmods.heroes.client.pack.json.beam.JsonBeam;
 import com.fiskmods.heroes.client.pack.json.hero.BodyPart;
+import com.fiskmods.heroes.client.pack.json.particles.JsonParticles;
 import com.fiskmods.heroes.util.SHRenderHelper;
 import java.util.Collections;
 import java.util.List;
@@ -12,7 +13,6 @@ import org.joml.Vector3f;
 /**
  * Tudo o que o desenho de um feixe precisa: os feixes da constelação, a cor, o renderizador e a âncora.
  * Port: o Point3f virou o Vector3f do JOML.
- * STUB(port): as partículas do impacto (JsonParticles) entram com as partículas dos heropacks.
  */
 public class BeamRenderData {
    public static final BeamRenderData LIGHTNING_CAST = new BeamRenderData(
@@ -40,6 +40,7 @@ public class BeamRenderData {
    private Vec3 color;
    private JsonBeam type;
    private BodyPart anchor;
+   private JsonParticles particles;
    boolean anchorBody;
    boolean hasAnchor = true;
 
@@ -66,11 +67,14 @@ public class BeamRenderData {
       this(size, size, color);
    }
 
-   public BeamRenderData copy(List<BeamConstlnHolder.Beam> beams2, Vec3 color2, JsonBeam type2, BodyPart anchor2, boolean anchorBody2, boolean hasAnchor2) {
+   public BeamRenderData copy(
+      List<BeamConstlnHolder.Beam> beams2, Vec3 color2, JsonBeam type2, BodyPart anchor2, boolean anchorBody2, boolean hasAnchor2, JsonParticles particles2
+   ) {
       BeamRenderData data = new BeamRenderData(
          beams2 != null ? beams2 : this.beams, color2 != null ? color2 : this.color, anchor2 != null ? anchor2 : this.anchor
       );
       data.type = type2 != null ? type2 : this.type;
+      data.particles = particles2 != null ? particles2 : this.particles;
       data.anchorBody = anchorBody2;
       data.hasAnchor = hasAnchor2;
       return data;
@@ -86,6 +90,10 @@ public class BeamRenderData {
 
    public JsonBeam getBeamType() {
       return this.type;
+   }
+
+   public JsonParticles getParticles() {
+      return this.particles;
    }
 
    public BodyPart getAnchor() {

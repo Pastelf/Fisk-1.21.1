@@ -1,11 +1,8 @@
 package com.fiskmods.heroes.client.particle;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.TextureSheetParticle;
-import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.resources.ResourceLocation;
 
 /**
  * A fumaça do mod: os 8 quadros da fumaça genérica do vanilla, do maior para o menor ao longo da vida.
@@ -29,12 +26,13 @@ public abstract class EntitySHSmokeFX extends TextureSheetParticle {
       this.quadSize = 0.1F * scale;
    }
 
+   protected float getParticleScale() {
+      return this.quadSize / 0.1F;
+   }
+
    /** O quadro da fumaça genérica (0 a 7). */
    protected void setParticleTextureIndex(int index) {
-      ResourceLocation id = ResourceLocation.withDefaultNamespace("generic_" + Math.max(0, Math.min(index, 7)));
-      // o atlas de partículas é do ParticleEngine (registrado no TextureManager), não dos modelos (getTextureAtlas)
-      TextureAtlas atlas = (TextureAtlas)Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_PARTICLES);
-      this.setSprite(atlas.getSprite(id));
+      this.setSprite(SHParticlesClient.vanillaSprite(Math.max(0, Math.min(index, 7))));
    }
 
    @Override
