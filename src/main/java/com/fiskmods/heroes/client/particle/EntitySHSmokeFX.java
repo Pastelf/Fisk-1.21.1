@@ -32,7 +32,9 @@ public abstract class EntitySHSmokeFX extends TextureSheetParticle {
    /** O quadro da fumaça genérica (0 a 7). */
    protected void setParticleTextureIndex(int index) {
       ResourceLocation id = ResourceLocation.withDefaultNamespace("generic_" + Math.max(0, Math.min(index, 7)));
-      this.setSprite(Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_PARTICLES).apply(id));
+      // o atlas de partículas é do ParticleEngine (registrado no TextureManager), não dos modelos (getTextureAtlas)
+      TextureAtlas atlas = (TextureAtlas)Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_PARTICLES);
+      this.setSprite(atlas.getSprite(id));
    }
 
    @Override
